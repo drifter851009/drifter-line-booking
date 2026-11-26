@@ -144,3 +144,23 @@ function drifterHolidaySelfTest_() {
   }
   return { ok: true, tests: cases.length, note: '未觸碰正式資料及預約' };
 }
+
+/**
+ * P5-06-23 手動驗收入口：Apps Script 編輯器函式選單可直接選取。
+ * 純合成資料、不讀寫 Sheets，不建立/取消預約。
+ */
+function drifterHolidayP506SelfTest() {
+  var result = drifterHolidaySelfTest_();
+  Logger.log(JSON.stringify(result));
+  return result;
+}
+
+/**
+ * P5-06-23 手動驗收入口：只讀取「公休日設定」資料，不修改資料。
+ * 第一次執行可能需要授權讀取 Google 試算表。
+ */
+function drifterHolidayP506Preflight() {
+  var result = drifterHolidayPreflight_();
+  Logger.log(JSON.stringify(result));
+  return result;
+}
