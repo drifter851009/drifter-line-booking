@@ -398,6 +398,16 @@
       delete window[callbackName];
       script.remove();
 
+      // 忽略較早日期的延遲回應，避免錯誤時段覆蓋目前選擇。
+      if (dateInput.value !== date) return;
+
+      // 公休日與一般滿額必須呈現不同訊息。
+      if (data && data.ok && data.holidayClosed === true) {
+        timeSelect.innerHTML = '<option value="">本日公休，請選擇其他日期</option>';
+        timeSelect.disabled = true;
+        return;
+      }
+
       const times = data && data.ok && Array.isArray(data.times) ? data.times : [];
       if (!times.length) {
         timeSelect.innerHTML = '<option value="">當日目前無可預約時段</option>';
