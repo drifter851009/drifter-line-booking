@@ -16,18 +16,20 @@ p{font-size:14px;line-height:1.9;color:#65615d}
 #detail{font-size:13px;margin:10px 0 0}.submit{width:100%;background:#1a1a1a;color:#fff;border:0;border-radius:11px;padding:18px 12px;font-size:15px;font-weight:800}
 .submit:disabled{background:#aaa}.foot{margin-top:21px;font-size:12px;color:#898683}
 @media(max-width:370px){h1{font-size:32px}}
+  .member-home { display:inline-flex; align-items:center; min-height:44px; margin-bottom:10px; color:inherit; font-size:16px; text-underline-offset:4px; }
+  .member-home:focus-visible, button:focus-visible { outline:3px solid #96712d; outline-offset:3px; }
 </style><script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script></head>
 <body><header><strong>DRIFTER</strong><span>MEMBER ACCESS</span></header><main>
-<a href="./member-center.html" style="display:inline-block;margin:0 0 18px;color:#605a52;font-size:13px;text-decoration:none">← 返回我的 DRIFTER</a>
+<a class="member-home" href="./member-center.html">← 返回我的 DRIFTER</a>
 <div class="eyebrow">YOUR BODY. YOUR HISTORY.</div>
 <h1>BODY PASSPORT<small>我的身體護照</small></h1>
 <p>瀏覽每次預約前的身體狀況，以及工作室核准分享的施作摘要和恢復建議。</p>
 <div class="art"><span>DRIFTER / PERSONAL RECORD</span><h2>每一次恢復，<br>都有紀錄。</h2><span>PRIVATE · MEMBER ONLY</span></div>
-<div class="panel" aria-live="polite"><div id="status" class="status">正在確認會員入口…</div><p id="detail">請從 DRIFTER LINE 官方帳號開啟。</p></div>
+<div class="panel" aria-live="polite"><div id="status" role="status" class="status">正在確認會員入口…</div><p id="detail">請從 DRIFTER LINE 官方帳號開啟。</p></div>
 <form id="portalForm" method="POST" action="https://script.google.com/macros/s/AKfycbwVJ_6J2b54Jmy8o8rdvSVtXREyNbiGfKVHtyAPD0qoSYJnfPT8JOY0_WwHSZeQQMUZmA/exec">
 <input type="hidden" name="action" value="memberPassportView"><input type="hidden" name="id_token" id="token">
 <button type="submit" class="submit" id="open" disabled>查看我的 Body Passport</button></form>
-<p class="foot">本入口僅供已完成身份核對的會員本人使用。工作室內部備註、審閱資料及財務紀錄不會公開。</p>
+<p class="foot">本入口僅供已完成身分核對的會員本人使用。工作室內部備註、審閱資料及財務紀錄不會公開。</p>
 </main><script>
 (function(){'use strict';
 const LIFF='2011856045-PfCKIOb3',GAS='https://script.google.com/macros/s/AKfycbwVJ_6J2b54Jmy8o8rdvSVtXREyNbiGfKVHtyAPD0qoSYJnfPT8JOY0_WwHSZeQQMUZmA/exec';
@@ -44,16 +46,23 @@ script.src=GAS+'?action=health&callback='+encodeURIComponent(cb)+'&v=20261029';d
 })}
 async function init(){
 try{
-if(!(await health())){say('會員查閱入口尚未啟用','工作室正在完成會員身份授權與安全串接；目前預約與主訴填寫均不受影響。');return}
+if(!(await health())){say('會員查閱入口尚未啟用','工作室正在完成會員身分授權與安全串接；目前預約與主訴填寫均不受影響。');return}
 if(typeof liff==='undefined')throw Error('LINE SDK 未載入');
 await liff.init({liffId:LIFF});
-if(!liff.isLoggedIn()){say('需要 LINE 登入','將導向 LINE 驗證身份。');liff.login({redirectUri:location.href});return}
+if(!liff.isLoggedIn()){say('需要 LINE 登入','將導向 LINE 驗證身分。');liff.login({redirectUri:location.href});return}
 const idToken=liff.getIDToken();if(!idToken)throw Error('沒有登入驗證資料');
 token.value=idToken;button.disabled=false;
-say('身份驗證已準備完成','點擊下方按鈕，伺服器會確認帳號是否已經由 DRIFTER 核准開通。')
+say('身分驗證已準備完成','點擊下方按鈕，伺服器會確認帳號是否已經由 DRIFTER 核准開通。')
 }catch(err){console.warn('Member portal initialization failed',err);
 say('暫時無法驗證登入','請從 DRIFTER LINE 官方帳號重新開啟，或聯絡工作室。')}}
 document.getElementById('portalForm').addEventListener('submit',e=>{if(button.disabled||!token.value){e.preventDefault();return}button.disabled=true;button.textContent='正在安全讀取…'});
+window.addEventListener('pageshow',function(event){
+  if(!event.persisted)return;
+  token.value='';
+  button.disabled=true;
+  button.textContent='查看我的 Body Passport';
+  init();
+});
 init()
 })();
 </script></body></html>

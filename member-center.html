@@ -35,9 +35,9 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
   <p class="intro">入會、查詢會員權益、預約服務，集中在這裡完成。</p>
   <section class="panel hidden" id="purchase" aria-labelledby="purchase-title">
     <span class="tag">2027 會員交易</span>
-    <div class="step">01 / 契約審閱　→　02 / 付款確認　→　03 / 本人簽署　→　04 / 會員開通</div>
+    <div class="step">契約審閱 → 付款確認 → LINE 本人簽署 → 會員建檔與綁定 → 堂數開通</div>
     <h2 id="purchase-title">我的方案與契約</h2>
-    <p>系統會依交易狀態顯示下一個必要步驟；不需要另外尋找契約或綁定頁。</p>
+    <p>請使用本人 LINE 帳號。審閱與簽署可掃描同一張 QR Code。</p>
     <div class="status" id="status" role="status" aria-live="polite">正在確認 LINE 身分…</div>
     <form id="flow" action="https://script.google.com/macros/s/AKfycbwVJ_6J2b54Jmy8o8rdvSVtXREyNbiGfKVHtyAPD0qoSYJnfPT8JOY0_WwHSZeQQMUZmA/exec" method="POST">
       <input type="hidden" name="action" value="g1OrderOpen">
@@ -60,10 +60,7 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
       <a class="action secondary" href="./index.html"><span>前往線上預約</span><span aria-hidden="true">→</span></a>
     </div>
   </section>
-  <footer>
-    首次綁定或舊制契約仍可使用工作室提供的專屬連結。<br>
-    此頁不顯示其他會員的個人資料；正式身分由後端再次驗證。
-  </footer>
+  <footer>首次綁定或舊制契約，請使用工作室提供的專屬連結。</footer>
 </main>
 <script>
 (function(){
@@ -104,7 +101,7 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
       if(!token)throw Error('無法取得 LINE 登入憑證');
       document.getElementById('id_token').value=token;
       document.getElementById('ticket').value=ticket;
-      status.textContent='LINE 已登入。點選下方按鈕，後端會驗證本人身分及交易狀態。';
+      status.textContent='請查看案件進度，依畫面提示完成下一步。';
       button.disabled=false;
     }catch(e){
       status.textContent='目前無法完成 LINE 身分驗證，請由 DRIFTER 官方 LINE 重新開啟。';
@@ -113,6 +110,14 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
   form.addEventListener('submit',function(e){
     if(button.disabled||!document.getElementById('id_token').value){e.preventDefault();return;}
     button.disabled=true;button.querySelector('span').textContent='正在安全讀取…';
+  });
+  window.addEventListener('pageshow',function(event){
+    if(!event.persisted)return;
+    button.disabled=true;
+    button.querySelector('span').textContent='查看我的交易進度';
+    document.getElementById('id_token').value='';
+    status.textContent='正在重新確認 LINE 身分…';
+    launch();
   });
   launch();
 })();

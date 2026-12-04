@@ -15,7 +15,7 @@ main{max-width:570px;margin:36px auto;padding:0 16px 36px}
 article{padding:25px;border-radius:16px;background:#fff;border:1px solid #e4ded7;text-align:center}
 small{color:#79736b}h1{font-size:25px;margin:10px 0}p{font-size:14px;line-height:1.7;color:#655e55}
 #qr{display:flex;justify-content:center;margin:25px auto;min-height:256px}
-#qr img,#qr canvas{width:256px;height:256px;max-width:100%}
+#qr img,#qr canvas{width:min(256px,100%);height:auto;aspect-ratio:1}
 .tag{display:inline-block;border-radius:99px;background:#ece7df;color:#49453f;padding:7px 12px;font-weight:750;font-size:12px}
 button{background:#191919;color:#fff;border:0;border-radius:9px;padding:12px 17px;font-weight:700;cursor:pointer;margin-top:12px}
 @media print{body{background:#fff}button{display:none}article{border:none}header{text-align:center}}
@@ -23,10 +23,10 @@ button{background:#191919;color:#fff;border:0;border-radius:9px;padding:12px 17p
 <body><header>DRIFTER / STAFF</header><main><article>
 <div class="tag" id="badge">MEMBER CONTRACT</div>
 <h1 id="title">會員交易 QR</h1>
-<p id="message">請使用客戶本人 LINE 掃描。系統將依交易進度顯示審閱或簽署步驟。</p>
+<p id="message" role="status">請使用客戶本人 LINE 掃描。系統將依交易進度顯示審閱或簽署步驟。</p>
 <div id="qr" aria-label="會員本人 LINE 入口 QR Code"></div>
 <small>專屬交易連結僅供已核對身分的客戶使用。到期後應由工作室重新核發。</small><div>
-<button type="button" onclick="window.print()">列印 QR</button>
+<button id="print" hidden type="button" onclick="window.print()">列印 QR</button>
 </div></article></main>
 <script>
 (function(){
@@ -36,7 +36,9 @@ var message=document.getElementById('message');
 function target(){
   var hash=new URLSearchParams(location.hash.replace(/^#/,''));
   var raw=hash.get('url');
-  return raw||legacy;
+  if(!location.hash)return legacy;
+  if(!raw||hash.getAll('url').length!==1)throw Error('missing target');
+  return raw;
 }
 try{
   var url=new URL(target());
@@ -44,6 +46,8 @@ try{
   if(url.protocol!=='https:'||url.hostname!=='liff.line.me'||url.pathname.split('/')[1]!=='2011856045-PfCKIOb3'||!allowed.includes(url.pathname.split('/')[2]))throw Error('domain');
   var page=url.pathname.split('/')[2];
   if(page!=='member-contract.html'&&!/^[0-9a-f]{64}$/i.test(url.searchParams.get('ticket')||''))throw Error('ticket');
+  if(url.pathname!=='/2011856045-PfCKIOb3/'+page)throw Error('path');
+  if(page==='member-center.html'&&url.searchParams.getAll('ticket').length!==1)throw Error('ticket');
   if(url.username||url.password||url.port)throw Error('host');
   if(page==='member-bind.html'){
     document.getElementById('title').textContent='首次 LINE 綁定';
@@ -56,9 +60,10 @@ try{
   }
   if(typeof QRCode!=='function')throw Error('QR library');
   new QRCode(document.getElementById('qr'),{text:url.href,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
+  document.getElementById('print').hidden=false;
 }catch(e){
   document.getElementById('title').textContent='QR 連結無效';
-  message.textContent='請回到管理端重新核發正確的交易連結，勿手動拼接網址。';
+  message.textContent='請回到案件重新開啟 QR。若仍無法顯示，請聯絡管理者核對連結。';
 }
 })();
 </script></body></html>

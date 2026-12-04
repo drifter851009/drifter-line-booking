@@ -36,13 +36,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .panel-note{font-size:13px;line-height:1.85;color:#6b6259;margin:10px 0 0}
 ol{margin:12px 0 0;padding-left:19px;color:#625e57;font-size:13px;line-height:2.1}
 @media(max-width:390px){h1{font-size:32px}.flow span{font-size:10px}}
+  .member-home { display:inline-flex; align-items:center; min-height:44px; margin-bottom:10px; color:inherit; font-size:16px; text-underline-offset:4px; }
+  .member-home:focus-visible, button:focus-visible { outline:3px solid #96712d; outline-offset:3px; }
 </style>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body>
 <header><strong>DRIFTER</strong><span>BODY PASSPORT<br>MEMBER CONTRACT</span></header>
 <main>
-<a href="./member-center.html" style="display:inline-block;margin:0 0 18px;color:#605a52;font-size:13px;text-decoration:none">← 返回我的 DRIFTER</a>
+<a class="member-home" href="./member-center.html">← 返回我的 DRIFTER</a>
 <p style="font-size:12px;color:#746a60;line-height:1.6">此為既有會員契約入口。2027 新購／續購請使用工作室提供的會員交易專屬連結。</p>
 <div class="eyebrow">MEMBERSHIP / DIGITAL AGREEMENT</div>
 <h1>MEMBER CONTRACT<small>會員電子契約</small></h1>
@@ -116,7 +118,7 @@ if(!(await health())){say('會員契約服務尚未開放','目前仍在進行�
 if(typeof liff==='undefined')throw Error('LINE SDK 未載入');
 await liff.init({liffId:LIFF});
 if(!liff.isLoggedIn()){
-say('需要 LINE 登入','即將使用 LINE 驗證身份。');
+say('需要 LINE 登入','即將使用 LINE 驗證身分。');
 liff.login({redirectUri:location.href});
 return;
 }
@@ -129,6 +131,13 @@ say('已準備確認本人契約','點擊下方按鈕後，伺服器將再次核
 document.getElementById('contractForm').addEventListener('submit',function(e){
 if(!ready||button.disabled||!token.value){e.preventDefault();return;}
 ready=false;button.disabled=true;button.textContent='正在安全讀取…';
+});
+window.addEventListener('pageshow',function(event){
+  if(!event.persisted)return;
+  token.value='';
+  button.disabled=true;
+  button.textContent='查看我的會員契約';
+  init();
 });
 init();
 })();
