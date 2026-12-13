@@ -39,7 +39,8 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
     <h2 id="purchase-title">我的方案與契約</h2>
     <p>請使用本人 LINE 帳號。審閱與簽署可掃描同一張 QR Code。</p>
     <div class="status" id="status" role="status" aria-live="polite">正在確認 LINE 身分…</div>
-    <form id="flow" action="https://script.google.com/macros/s/AKfycbwVJ_6J2b54Jmy8o8rdvSVtXREyNbiGfKVHtyAPD0qoSYJnfPT8JOY0_WwHSZeQQMUZmA/exec" method="POST">
+    <form id="flow" action="https://script.google.com/macros/s/AKfycbwVJ_6J2b54Jmy8o8rdvSVtXREyNbiGfKVHtyAPD0qoSYJnfPT8JOY0_WwHSZeQQMUZmA/exec" method="POST" target="_top" autocomplete="off" data-member-access="2011856045-PfCKIOb3">
+<input type="hidden" name="p5Protocol" value="P5-LINE-2"><input type="hidden" name="memberAccess" value="P5-MEMBER-23">
       <input type="hidden" name="action" value="g1OrderOpen">
       <input type="hidden" name="id_token" id="id_token">
       <input type="hidden" name="ticket" id="ticket">
@@ -50,8 +51,8 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
     <div class="panel">
       <div class="step">MEMBER</div>
       <h2>我的 Body Passport</h2>
-      <p>查詢可使用堂數、到期日及服務紀錄。</p>
-      <a class="action secondary" href="./member-passport.html"><span>查詢會員資料</span><span aria-hidden="true">→</span></a>
+      <p>查詢方案餘堂、到期日、已簽署契約副本及服務紀錄。</p>
+      <a class="action secondary" href="./member-passport.html"><span>查看我的紀錄與契約</span><span aria-hidden="true">→</span></a>
     </div>
     <div class="panel">
       <div class="step">BOOKING</div>
@@ -62,65 +63,6 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
   </section>
   <footer>首次綁定或舊制契約，請使用工作室提供的專屬連結。</footer>
 </main>
-<script>
-(function(){
-  'use strict';
-  var LIFF_ID='2011856045-PfCKIOb3';
-  var form=document.getElementById('flow');
-  var button=document.getElementById('continue');
-  var status=document.getElementById('status');
-  function getTicket(){
-    var p=new URLSearchParams(location.search);
-    var ticket=p.get('ticket');
-    if(!ticket && p.get('liff.state')){
-      try{
-        var state=decodeURIComponent(p.get('liff.state'));
-        var u=new URL(state,location.origin);
-        ticket=u.searchParams.get('ticket');
-      }catch(e){ticket='';}
-    }
-    return ticket||'';
-  }
-  var ticket=getTicket();
-  if(!ticket)return;
-  document.getElementById('purchase').classList.remove('hidden');
-  if(!/^[0-9a-f]{64}$/i.test(ticket)){
-    status.textContent='交易連結格式無效，請向工作室重新取得。';
-    return;
-  }
-  async function launch(){
-    try{
-      if(typeof liff==='undefined')throw Error('LINE SDK 無法載入');
-      await liff.init({liffId:LIFF_ID});
-      if(!liff.isLoggedIn()){
-        status.textContent='需要使用 LINE 登入，正在前往身分驗證…';
-        liff.login({redirectUri:location.href});
-        return;
-      }
-      var token=liff.getIDToken();
-      if(!token)throw Error('無法取得 LINE 登入憑證');
-      document.getElementById('id_token').value=token;
-      document.getElementById('ticket').value=ticket;
-      status.textContent='請查看案件進度，依畫面提示完成下一步。';
-      button.disabled=false;
-    }catch(e){
-      status.textContent='目前無法完成 LINE 身分驗證，請由 DRIFTER 官方 LINE 重新開啟。';
-    }
-  }
-  form.addEventListener('submit',function(e){
-    if(button.disabled||!document.getElementById('id_token').value){e.preventDefault();return;}
-    button.disabled=true;button.querySelector('span').textContent='正在安全讀取…';
-  });
-  window.addEventListener('pageshow',function(event){
-    if(!event.persisted)return;
-    button.disabled=true;
-    button.querySelector('span').textContent='查看我的交易進度';
-    document.getElementById('id_token').value='';
-    status.textContent='正在重新確認 LINE 身分…';
-    launch();
-  });
-  launch();
-})();
-</script>
+<script src="./member-access-v23.js"></script>
 </body>
 </html>
