@@ -61,7 +61,8 @@
 
     <div id="loading" class="card status">正在確認 LINE 身分…</div>
 
-    <form id="bookingForm" class="card hidden" method="post">
+    <form id="bookingForm" class="card hidden" method="post" autocomplete="off">
+      <input type="hidden" name="p5Protocol" value="P5-LINE-2">
       <input type="hidden" id="id_token" name="id_token">
       <input type="hidden" id="customer_type" name="customer_type">
 
@@ -108,7 +109,9 @@
   </div>
 
 <script>
-  const FRONTEND_VERSION = 'V20';
+  const FRONTEND_VERSION = 'V21';
+  const protocol='P5-LINE-2';
+  let paired=false;
   const LIFF_ID = '2011856045-PfCKIOb3';
 
   // 重要：把下一行換成你 Apps Script 部署後的 /exec 網址
@@ -129,7 +132,6 @@
   const phoneInput = document.getElementById('phone');
   const partnerCodeInput = document.getElementById('partner_code');
   const partnerCodeNote = document.getElementById('partnerCodeNote');
-  let currentLineKey = '';
   let lastEligibilityPhone = '';
   let lineFirstEligibility = null;
   let phoneFirstEligibility = null;
@@ -145,14 +147,6 @@
     const m = String(d.getMonth()+1).padStart(2,'0');
     const day = String(d.getDate()).padStart(2,'0');
     return `${y}-${m}-${day}`;
-  }
-
-  async function sha256Hex(value) {
-    const data = new TextEncoder().encode(value);
-    const digest = await crypto.subtle.digest('SHA-256', data);
-    return Array.from(new Uint8Array(digest))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('');
   }
 
   function normalizePartnerCode(value) {
@@ -268,65 +262,73 @@
     }
   }
 
+  let eligibilityGeneration = 0;
+  async function requirePairedBackend() {
+    const stop=new AbortController();
+    const timer=setTimeout(()=>stop.abort(),12000);
+    try {
+      const response=await fetch(BACKEND_URL+'?action=p5ClientStatus', {
+        cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:stop.signal
+      });
+      if(!response.ok)throw Error();
+      const meta=await response.json();
+      if(!meta.ok||meta.protocol!==protocol||meta.identity!=='verified-post')throw Error();
+      paired=true;
+    } finally {clearTimeout(timer);}
+  }
+  async function checkedEligibility(action,phone,code) {
+    if(!paired)throw Error('請重開預約頁');
+    const token = liff.getIDToken();
+    if (!token) throw Error('請重新登入');
+    const body = new URLSearchParams({action, id_token:token,p5Protocol:protocol});
+    if(code)body.set('code', code);
+    if (phone) body.set('phone', phone);
+    const ctrl = new AbortController();
+    const timer = setTimeout(()=>ctrl.abort(), 12000);
+    try {
+      const response = await fetch(BACKEND_URL, {method:'POST', body, cache:'no-store',
+        credentials:'omit',referrerPolicy:'no-referrer', signal:ctrl.signal});
+      if (!response.ok) throw Error('無法核對');
+      const result = await response.json();
+      if (!result || result.protocol!==protocol || result.ok!==true) throw Error('無法核對');
+      return result;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   async function loadBookingEligibilityForPhone(phone) {
     const normalized = String(phone || '').replace(/\D/g, '');
-    if (!/^09\d{8}$/.test(normalized) || !currentLineKey) {
+    if (!/^09\d{8}$/.test(normalized) || !paired) {
+      eligibilityGeneration++;
+      lastEligibilityPhone='';
       resetMemberState();
       return;
     }
-
-    if (lastEligibilityPhone === normalized) return;
-    lastEligibilityPhone = normalized;
-
-    const phoneKey = await sha256Hex(normalized);
-    const callbackName = 'drifterBookingEligibility_' + Date.now();
-
-    window[callbackName] = function(data) {
-      delete window[callbackName];
-      script.remove();
-      applyBookingEligibility(data);
-    };
-
-    const script = document.createElement('script');
-    script.onerror = function() {
-      delete window[callbackName];
-      script.remove();
+    if (lastEligibilityPhone===normalized) return;
+    const seq=++eligibilityGeneration;
+    resetMemberState();
+    lastEligibilityPhone=normalized;
+    const current=()=>seq===eligibilityGeneration && normalized===phoneInput.value.replace(/\D/g,'');
+    try{
+      const data=await checkedEligibility('bookingEligibility', normalized);
+      if(current())applyBookingEligibility(data);
+    }catch(_){
+      if(!current())return;
+      lastEligibilityPhone='';
       resetMemberState();
       memberNote.classList.remove('hidden');
-      memberNote.textContent = '會員資格讀取失敗；送出預約時系統仍會再次確認。';
-    };
-    script.src = `${BACKEND_URL}?action=bookingEligibility&lineKey=${encodeURIComponent(currentLineKey)}&phoneKey=${encodeURIComponent(phoneKey)}&callback=${callbackName}&v=${FRONTEND_VERSION}&ts=${Date.now()}`;
-    document.body.appendChild(script);
+      memberNote.textContent='無法核對本人資料，請確認 LINE 與手機或聯絡工作室。';
+    }
+  }
+  async function loadFirstExperienceEligibility() {
+    try {
+      const data=await checkedEligibility('firstExperienceEligibility');
+      lineFirstEligibility=data.eligible===true;
+    }catch(_){lineFirstEligibility=null;}
+    refreshFirstExperienceState();
   }
 
-  function loadFirstExperienceEligibility(lineKey) {
-    const callbackName = 'drifterFirstExp_' + Date.now();
-
-    window[callbackName] = function(data) {
-      delete window[callbackName];
-      script.remove();
-
-      lineFirstEligibility = !!(data && data.ok && data.eligible);
-      refreshFirstExperienceState();
-    };
-
-    const script = document.createElement('script');
-    script.onerror = function() {
-      delete window[callbackName];
-      script.remove();
-      // 查詢失敗時保持中立；送出時後端仍會再次權威驗證。
-      lineFirstEligibility = null;
-      refreshFirstExperienceState();
-      firstExperienceBtn.disabled = true;
-      firstExperienceNote.textContent = activeTrialCode
-        ? '體驗優惠碼有效，但資格確認失敗；請稍後再試。'
-        : '第一次體驗需輸入有效的一次性體驗優惠碼。';
-    };
-    script.src = `${BACKEND_URL}?action=firstExperienceEligibility&lineKey=${encodeURIComponent(lineKey)}&callback=${callbackName}&v=${FRONTEND_VERSION}&ts=${Date.now()}`;
-    document.body.appendChild(script);
-  }
-
-  function loadPartnerCodeEligibility(code) {
+  async function loadPartnerCodeEligibility(code) {
     const normalized = normalizePartnerCode(code);
     partnerCodeInput.value = normalized;
 
@@ -344,11 +346,8 @@
     partnerCodeNote.textContent = '正在確認優惠碼…';
     refreshFirstExperienceState();
 
-    const callbackName = 'drifterPromoCode_' + Date.now();
-
-    window[callbackName] = function(data) {
-      delete window[callbackName];
-      script.remove();
+    try {
+      const data=await checkedEligibility('promoCodeEligibility','',normalized);
       if (seq !== partnerCodeValidationSeq) return;
 
       const currentCode = normalizePartnerCode(partnerCodeInput.value);
@@ -376,20 +375,13 @@
         partnerCodeNote.textContent = '查無可使用的優惠碼；可能已使用、已停用或輸入錯誤。';
       }
       refreshFirstExperienceState();
-    };
-
-    const script = document.createElement('script');
-    script.onerror = function() {
-      delete window[callbackName];
-      script.remove();
+    } catch (_) {
       if (seq !== partnerCodeValidationSeq) return;
       activePartnerOffer = null;
       activeTrialCode = null;
       partnerCodeNote.textContent = '優惠碼確認失敗；請稍後再試。';
       refreshFirstExperienceState();
-    };
-    script.src = `${BACKEND_URL}?action=promoCodeEligibility&code=${encodeURIComponent(normalized)}&callback=${callbackName}&v=${FRONTEND_VERSION}&ts=${Date.now()}`;
-    document.body.appendChild(script);
+    }
   }
 
   function loadAvailability(date) {
@@ -467,6 +459,7 @@
   phoneInput.addEventListener('input', () => {
     const normalized = phoneInput.value.replace(/\D/g, '');
     if (!/^09\d{8}$/.test(normalized)) {
+      eligibilityGeneration++;
       lastEligibilityPhone = '';
       resetMemberState();
       return;
@@ -528,9 +521,26 @@
       return;
     }
 
+    try {tokenInput.value = paired ? (liff.getIDToken() || '') : '';}catch(_){tokenInput.value='';}
+    if(!tokenInput.value){
+      e.preventDefault();
+      formError.textContent='請重新從 LINE 進入。';
+      return;
+    }
     submitBtn.disabled = true;
     submitBtn.textContent = '送出預約中…';
   });
+
+  window.addEventListener('pagehide',()=>{
+    paired=false;
+    eligibilityGeneration++;
+    partnerCodeValidationSeq++;
+    clearTimeout(partnerCodeTimer);
+    tokenInput.value='';
+    resetMemberState();
+    form.classList.add('hidden');
+  });
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 
   async function init() {
     try {
@@ -548,32 +558,18 @@
       const idToken = liff.getIDToken();
       if (!idToken) throw new Error('無法取得 LINE 登入憑證');
 
-      const profile = await liff.getProfile();
-      const lineUserId = profile && profile.userId ? profile.userId : '';
-
-      tokenInput.value = idToken;
+      await requirePairedBackend();
       form.action = BACKEND_URL;
       dateInput.min = todayLocal();
 
-      if (lineUserId && window.crypto && crypto.subtle) {
-        currentLineKey = await sha256Hex(lineUserId);
-        loadFirstExperienceEligibility(currentLineKey);
-        if (/^09\d{8}$/.test(phoneInput.value.replace(/\D/g, ''))) {
-          loadBookingEligibilityForPhone(phoneInput.value);
-        }
-      } else {
-        lineFirstEligibility = null;
-        refreshFirstExperienceState();
-        firstExperienceBtn.disabled = true;
-        firstExperienceNote.textContent = '第一次體驗需輸入有效的一次性體驗優惠碼。';
-      }
+      loadFirstExperienceEligibility();
+      if (/^09\d{8}$/.test(phoneInput.value.replace(/\D/g, ''))) loadBookingEligibilityForPhone(phoneInput.value);
 
       loading.classList.add('hidden');
       form.classList.remove('hidden');
     } catch (err) {
-      loading.innerHTML = '無法開啟預約系統<br><small>' +
-        (err && err.message ? err.message : String(err)) +
-        '</small>';
+      paired=false;
+      loading.textContent = '無法核對預約服務版本或 LINE 身分，請重新從 LINE 開啟，或聯絡工作室。';
     }
   }
 
