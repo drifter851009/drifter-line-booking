@@ -36,7 +36,12 @@ var message=document.getElementById('message');
 function target(){
   var hash=new URLSearchParams(location.hash.replace(/^#/,''));
   var raw=hash.get('url');
+  if(location.search)throw Error('parameters');
   if(!location.hash)return legacy;
+  history.replaceState(null,'',location.pathname);
+  if(Array.from(hash.keys()).length!==1)throw Error('unexpected fields');
+  if(raw===legacy)return legacy;
+  if(!/^https:\/\/liff\.line\.me\/2011856045-PfCKIOb3\/member-(?:center|bind)\.html\?ticket=[a-f0-9]{64}$/i.test(raw||''))throw Error('invalid');
   if(!raw||hash.getAll('url').length!==1)throw Error('missing target');
   return raw;
 }
@@ -47,7 +52,7 @@ try{
   var page=url.pathname.split('/')[2];
   if(page!=='member-contract.html'&&!/^[0-9a-f]{64}$/i.test(url.searchParams.get('ticket')||''))throw Error('ticket');
   if(url.pathname!=='/2011856045-PfCKIOb3/'+page)throw Error('path');
-  if(page==='member-center.html'&&url.searchParams.getAll('ticket').length!==1)throw Error('ticket');
+  if(page==='member-contract.html'?url.href!==legacy:url.searchParams.getAll('ticket').length!==1)throw Error('ticket');
   if(url.username||url.password||url.port)throw Error('host');
   if(page==='member-bind.html'){
     document.getElementById('title').textContent='首次 LINE 綁定';
@@ -61,6 +66,11 @@ try{
   if(typeof QRCode!=='function')throw Error('QR library');
   new QRCode(document.getElementById('qr'),{text:url.href,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});
   document.getElementById('print').hidden=false;
+  if(page!=='member-contract.html')window.addEventListener('pagehide',function(){
+    document.getElementById('qr').textContent='';
+    document.getElementById('print').hidden=true;
+    message.textContent='請回到案件重新開啟 QR。';
+  });
 }catch(e){
   document.getElementById('title').textContent='QR 連結無效';
   message.textContent='請回到案件重新開啟 QR。若仍無法顯示，請聯絡管理者核對連結。';
