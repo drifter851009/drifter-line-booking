@@ -36,12 +36,16 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .panel-note{font-size:13px;line-height:1.85;color:#6b6259;margin:10px 0 0}
 ol{margin:12px 0 0;padding-left:19px;color:#625e57;font-size:13px;line-height:2.1}
 @media(max-width:390px){h1{font-size:32px}.flow span{font-size:10px}}
+  .member-home { display:inline-flex; align-items:center; min-height:44px; margin-bottom:10px; color:inherit; font-size:16px; text-underline-offset:4px; }
+  .member-home:focus-visible, button:focus-visible { outline:3px solid #96712d; outline-offset:3px; }
 </style>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body>
 <header><strong>DRIFTER</strong><span>BODY PASSPORT<br>MEMBER CONTRACT</span></header>
 <main>
+<a class="member-home" href="./member-center.html">← 返回我的 DRIFTER</a>
+<p style="font-size:12px;color:#746a60;line-height:1.6">此為既有會員契約入口。2027 新購／續購請使用工作室提供的會員交易專屬連結。</p>
 <div class="eyebrow">MEMBERSHIP / DIGITAL AGREEMENT</div>
 <h1>MEMBER CONTRACT<small>會員電子契約</small></h1>
 <p>透過本人 LINE 帳號，確認工作室為你核發的會員方案與完整契約內容。完成電子簽署後，方案仍須經工作室確認付款才會啟用。</p>
@@ -49,7 +53,7 @@ ol{margin:12px 0 0;padding-left:19px;color:#625e57;font-size:13px;line-height:2.
 <div class="flow" aria-label="會員申辦流程示意（非操作按鈕）">
 <span>LINE 驗證</span><span>閱讀契約</span><span>電子簽署</span><span>付款開通</span>
 </div>
-<p class="flow-note">以上是申辦流程示意，非可切換的分頁。簽署與付款開通需依序完成；付款由工作室確認。</p>
+<p class="flow-note">以上限舊制契約。2027 年新購與續購請依專屬交易頁的步驟辦理。</p>
 <section class="panel">
 <div class="label">STEP 01 / VERIFY IDENTITY</div>
 <h2>確認本人會員身分</h2>
@@ -60,7 +64,8 @@ ol{margin:12px 0 0;padding-left:19px;color:#625e57;font-size:13px;line-height:2.
 <div class="label">YOUR AGREEMENT</div>
 <h2>查閱並簽署我的契約</h2>
 <p class="detail">方案、價格、堂數、契約版本及期限由 DRIFTER 後端帶入，不能在此頁自行變更，也不會顯示其他會員資料。</p>
-<form id="contractForm" action="https://script.google.com/macros/s/AKfycbwVJ_6J2b54Jmy8o8rdvSVtXREyNbiGfKVHtyAPD0qoSYJnfPT8JOY0_WwHSZeQQMUZmA/exec" method="POST" autocomplete="off">
+<form id="contractForm" action="https://script.google.com/macros/s/AKfycbwVJ_6J2b54Jmy8o8rdvSVtXREyNbiGfKVHtyAPD0qoSYJnfPT8JOY0_WwHSZeQQMUZmA/exec" method="POST" target="_top" autocomplete="off" data-member-access="2011856045-PfCKIOb3">
+<input type="hidden" name="p5Protocol" value="P5-LINE-2"><input type="hidden" name="memberAccess" value="P5-MEMBER-23">
 <input type="hidden" name="action" value="memberContractOpen">
 <input type="hidden" name="id_token" id="idToken">
 <button id="open" type="submit" disabled>查看我的會員契約</button>
@@ -69,12 +74,12 @@ ol{margin:12px 0 0;padding-left:19px;color:#625e57;font-size:13px;line-height:2.
 <section class="panel">
 <div class="label">AFTER SIGNING / MEMBER ACCESS</div>
 <h2>已完成簽署？</h2>
-<p class="panel-note">本頁僅查詢尚待簽署的契約。已簽署的契約不會再次顯示在待簽清單；如需查閱簽署副本，請向 DRIFTER LINE 官方帳號申請。正式會員紀錄請由下方獨立入口查閱，系統會再次驗證本人 LINE 身分及查閱權限。</p>
-<a class="portal-link" href="./member-passport.html">前往我的 Body Passport</a>
+<p class="panel-note">已簽署的契約不必再次簽署。已開通會員可透過 Body Passport 核對本人 LINE 身分後查閱副本。若尚未開通或找不到副本，請聯絡工作室。</p>
+<a class="portal-link" href="./member-passport.html">前往 Body Passport 查閱副本</a>
 </section>
 <section class="panel">
 <div class="label">WHAT HAPPENS NEXT</div>
-<h2>會員申辦流程</h2>
+<h2>舊制契約申辦流程</h2>
 <ol>
 <li>首次會員先完成專屬 LINE 綁定，已綁定會員無須重複綁定。</li>
 <li>核對工作室已核發的方案，完整閱讀條款後由本人簽署。</li>
@@ -83,53 +88,6 @@ ol{margin:12px 0 0;padding-left:19px;color:#625e57;font-size:13px;line-height:2.
 </section>
 <p class="hint">契約服務未正式開放前，簽署功能會保持關閉。本頁不接受自行輸入會員編號、價格或堂數，也不會因單純開啟頁面而扣款或啟用會員。</p>
 </main>
-<script>
-(function(){
-'use strict';
-var LIFF='2011856045-PfCKIOb3';
-var GAS='https://script.google.com/macros/s/AKfycbwVJ_6J2b54Jmy8o8rdvSVtXREyNbiGfKVHtyAPD0qoSYJnfPT8JOY0_WwHSZeQQMUZmA/exec';
-var status=document.getElementById('status');
-var detail=document.getElementById('detail');
-var token=document.getElementById('idToken');
-var button=document.getElementById('open');
-var ready=false;
-function say(a,b){status.textContent=a;detail.textContent=b;}
-function health(){
-return new Promise(function(resolve){
-var cb='drifterContractReady_'+Math.random().toString(36).slice(2);
-var s=document.createElement('script'),done=false;
-var timer=setTimeout(function(){finish(false);},9000);
-function finish(v){if(done)return;done=true;clearTimeout(timer);delete window[cb];s.remove();resolve(v);}
-window[cb]=function(r){
-finish(!!(r&&r.ok===true&&r.memberContractPortalVersion==='MC-PORTAL-2027-01'&&r.memberContractPortalEnabled===true));
-};
-s.onerror=function(){finish(false);};
-s.src=GAS+'?action=memberContractStatus&callback='+encodeURIComponent(cb)+'&v=20271031';
-document.head.appendChild(s);
-});
-}
-async function init(){
-try{
-if(!(await health())){say('會員契約服務尚未開放','目前仍在進行系統串接；既有 LINE 預約、會員綁定及 Body Passport 不受影響。');return;}
-if(typeof liff==='undefined')throw Error('LINE SDK 未載入');
-await liff.init({liffId:LIFF});
-if(!liff.isLoggedIn()){
-say('需要 LINE 登入','即將使用 LINE 驗證身份。');
-liff.login({redirectUri:location.href});
-return;
-}
-var idToken=liff.getIDToken();
-if(!idToken)throw Error('未取得 LINE 身分驗證資料');
-token.value=idToken;ready=true;button.disabled=false;
-say('已準備確認本人契約','點擊下方按鈕後，伺服器將再次核對 LINE 身分、已綁定會員及該會員的待簽契約。');
-}catch(err){console.warn('Contract portal failed',err);say('目前無法驗證身分','請由 DRIFTER LINE 官方帳號重新開啟，或聯絡工作室。');}
-}
-document.getElementById('contractForm').addEventListener('submit',function(e){
-if(!ready||button.disabled||!token.value){e.preventDefault();return;}
-ready=false;button.disabled=true;button.textContent='正在安全讀取…';
-});
-init();
-})();
-</script>
+<script src="./member-access-v23.js?v=25"></script>
 </body>
 </html>
