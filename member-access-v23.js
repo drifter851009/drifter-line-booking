@@ -16,13 +16,20 @@
   const initial = label.textContent;
   const token = form.elements.namedItem('id_token');
   const secret = form.elements.namedItem('ticket');
-  const endpoint = new URL(form.action);
+  let endpoint = null;
   const protocol = 'P5-LINE-2';
   let generation = 0;
   let ready = false;
   let ticket = '';
   let submitted = false;
 
+  function parseEndpoint(raw) {
+    if (typeof raw !== 'string' || !raw || /\s/.test(raw)) throw Error();
+    const url = new URL(raw);
+    if (url.origin !== 'https://script.google.com' || url.search || url.hash ||
+        !/^\/macros\/s\/[\w-]+\/exec$/.test(url.pathname)) throw Error();
+    return url;
+  }
   function say(title, help) {
     status.textContent = detail ? title : [title, help].filter(Boolean).join(' ');
     if (detail) detail.textContent = help || '';
@@ -57,6 +64,7 @@
   }
 
   async function paired() {
+    if (!endpoint) return false;
     const timer = new AbortController();
     const timeout = setTimeout(() => timer.abort(), 10000);
     try {
@@ -90,8 +98,7 @@
     const run = ++generation;
     lock();
     try {
-      if (endpoint.origin !== 'https://script.google.com' || endpoint.search || endpoint.hash ||
-          !/^\/macros\/s\/[\w-]+\/exec$/.test(endpoint.pathname)) throw Error();
+      endpoint = parseEndpoint(form.getAttribute('action'));
       if (needsTicket) {
         try { ticket = takeTicket(); }
         catch (_) {
@@ -144,13 +151,17 @@
         ticket = '';
         history.replaceState(null, '', location.pathname);
       }
-      if (run === generation) say('無法驗證登入。','請從 DRIFTER 官方 LINE 重新開啟。');
+      if (run === generation) {
+        lock();
+        say('無法驗證登入。','請從 DRIFTER 官方 LINE 重新開啟。');
+      }
     }
   }
   form.addEventListener('submit', event => {
     try {
-      if (submitted || !ready || button.disabled || form.action !== endpoint.href ||
-          form.method.toLowerCase() !== 'post' || (needsTicket && !ticket)) throw Error();
+      const currentEndpoint = parseEndpoint(form.getAttribute('action'));
+      if (submitted || !ready || button.disabled || !endpoint || currentEndpoint.href !== endpoint.href ||
+          (form.getAttribute('method') || form.method || '').toLowerCase() !== 'post' || (needsTicket && !ticket)) throw Error();
       const id = validToken();
       if (!id) throw Error();
       token.value = id;
