@@ -7,6 +7,8 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <title>DRIFTER｜我的會員中心</title>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://static.line-scdn.net" crossorigin>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC",sans-serif;color:#1d1b19;background:#f4f1ec}
@@ -18,7 +20,7 @@ main{max-width:850px;padding:38px 18px 55px;margin:0 auto}h1{font-size:clamp(28p
 .panel{border:1px solid #dedbd5;background:#fff;border-radius:18px;padding:24px;margin-bottom:15px;box-shadow:0 3px 12px #25201808}
 .step{color:#8b8175;letter-spacing:.12em;font-size:11px;font-weight:800;margin:0 0 6px}
 .panel h2{font-size:21px;letter-spacing:-.025em;margin:0 0 6px}.panel p{font-size:14px;color:#777069;line-height:1.65;margin:0 0 18px}
-.action{border:0;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-radius:11px;background:#1b1a18;color:white;font-size:15px;font-weight:750;cursor:pointer}
+.action{border:0;width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-radius:11px;background:#1b1a18;color:white;font-size:15px;font-weight:750;cursor:pointer}
 .action:disabled{background:#8d8982;cursor:wait}.action.secondary{background:#f5f2ee;color:#26231f;border:1px solid #ddd9d2}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tiles .panel{margin:0}
 .status{padding:13px 15px;background:#f4f1ec;color:#49443e;border-radius:10px;line-height:1.6;font-size:13px;margin:0 0 16px}
@@ -33,6 +35,13 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
 <main>
   <h1>我的 DRIFTER</h1>
   <p class="intro">入會、查詢會員權益、預約服務，集中在這裡完成。</p>
+  <section class="panel" id="maintenanceBanner" role="status" aria-live="polite" style="border-color:#b9986d;background:#fffaf2">
+    <span class="tag" style="background:#1b1a18;color:#fff">系統維護公告 · MAINTENANCE</span>
+    <h2>目前系統維護設定中，2027/01/01 正式開啟</h2>
+    <p>新制會員中心、契約審閱與 Body Passport 正進行上線前設定。既有正常預約與人工客服不受影響。</p>
+    <a class="action" href="./index.html" style="margin-bottom:10px"><span>前往正常線上預約</span><span aria-hidden="true">→</span></a>
+    <p style="margin:0;font-size:13px;color:#5c5346">如需協助，請直接私訊 DRIFTER LINE 官方帳號 <strong>@866obeca</strong> 由專人服務。</p>
+  </section>
   <section class="panel hidden" id="purchase" aria-labelledby="purchase-title">
     <span class="tag">會員方案與契約 · MEMBERSHIP</span>
     <div class="step">契約審閱 → 付款確認 → LINE 本人簽署 → 會員建檔與綁定 → 堂數開通</div>
@@ -63,6 +72,6 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
   </section>
   <footer>首次綁定或舊制契約，請使用工作室提供的專屬連結。</footer>
 </main>
-<script src="./member-access-v23.js?v=25"></script>
+<script src="./member-access-v23.js?v=26"></script>
 </body>
 </html>
