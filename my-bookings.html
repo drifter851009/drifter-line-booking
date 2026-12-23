@@ -69,17 +69,26 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
 (() => {
   'use strict';
   const MAINTENANCE_MODE = true;
-  const IS_TEST_PARAM = new URLSearchParams(location.search).get('mode') === 'test';
+  function hasTestParam() {
+    try {
+      const sp = new URLSearchParams(location.search);
+      if (sp.get('mode') === 'test') return true;
+      const ls = sp.get('liff.state') || '';
+      if (ls && /(?:^|[?&])mode=test(?:&|$)/.test(ls)) return true;
+    } catch (_) {}
+    return false;
+  }
+  const IS_TEST_PARAM = hasTestParam();
   const btn = document.getElementById('openBtn');
   const status = document.getElementById('status');
   const detail = document.getElementById('detail');
   const form = document.getElementById('myBookingsForm');
   const tokenInput = document.getElementById('id_token');
+  const banner = document.getElementById('maintenanceBanner');
   if (MAINTENANCE_MODE && !IS_TEST_PARAM) {
     if (btn) btn.disabled = true;
     return;
   }
-  const banner = document.getElementById('maintenanceBanner');
   if (banner && !MAINTENANCE_MODE) banner.style.display = 'none';
   async function start() {
     try {
@@ -91,18 +100,28 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
       if (!window.liff) throw Error();
       await liff.init({ liffId: form.dataset.liffId });
       const s = await pairPromise;
-      const allowed = s && s.ok === true && (s.g4Ready === true || (IS_TEST_PARAM && s.g4TestMode === true));
+      const inTest = IS_TEST_PARAM && s && s.ok === true && s.g4TestMode === true;
+      const allowed = s && s.ok === true && (s.g4Ready === true || inTest);
       if (!allowed) {
         status.textContent = '目前系統維護設定中，2027/01/01 正式開啟';
         return;
       }
+      if (inTest && banner) {
+        const tag = banner.querySelector('.tag');
+        const h2 = banner.querySelector('h2');
+        const p = banner.querySelector('p');
+        if (tag) tag.textContent = '受控隔離測試模式 · TEST MODE';
+        if (h2) h2.textContent = 'G4 隔離實機驗收已啟用（僅限指定測試帳號）';
+        if (p) p.textContent = '一般顧客仍維持維護模式；後端僅允許 DRIFTER 本人 LINE 帳號查詢與申請異動測試預約。';
+      }
       if (!liff.isLoggedIn()) {
-        liff.login({ redirectUri: location.origin + location.pathname });
+        const redir = location.origin + location.pathname + (inTest ? '?mode=test' : '');
+        liff.login({ redirectUri: redir });
         return;
       }
       const id = liff.getIDToken();
       if (!id || id.length < 30 || id.length > 6000) throw Error();
-      status.textContent = '已驗證本人 LINE 登入狀態';
+      status.textContent = inTest ? '已驗證本人 LINE 登入狀態（隔離測試模式）' : '已驗證本人 LINE 登入狀態';
       detail.textContent = '點擊下方按鈕查看您的預約並申請改期或取消。';
       btn.disabled = false;
       form.addEventListener('submit', e => {
