@@ -3,8 +3,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#151515"><meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer"><title>DRIFTER｜首次會員 LINE 綁定</title>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://static.line-scdn.net" crossorigin>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f1efeb;color:#191919;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#f4f1ec;color:#1d1b19;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif}
 header{background:#171717;color:#fff;padding:20px 22px;display:flex;justify-content:space-between;align-items:center}header strong{letter-spacing:.12em}header span{font-size:11px;color:#aaa;letter-spacing:.1em}
 main{max-width:620px;margin:auto;padding:38px 20px 70px}.eyebrow{font-size:11px;color:#777;letter-spacing:.18em;font-weight:700}
 h1{font-size:39px;letter-spacing:-.045em;line-height:1.15;margin:14px 0 0}h1 small{display:block;font-size:20px;letter-spacing:0;margin-top:11px}
@@ -13,7 +15,7 @@ p{font-size:14px;line-height:1.9;color:#65615d}
 .art:after{content:"D";font-size:230px;font-weight:900;color:rgba(255,255,255,.05);position:absolute;right:-10px;top:-65px}
 .art span{font-size:10px;letter-spacing:.18em;color:#b1b1b1}.art h2{font-size:26px;line-height:1.25;margin:0;z-index:1}
 .panel{background:white;padding:20px;border-radius:14px;border:1px solid #e2e0dc;margin-bottom:15px}.status{font-size:15px;font-weight:800}
-#detail{font-size:13px;margin:10px 0 0}.submit{width:100%;background:#1a1a1a;color:#fff;border:0;border-radius:11px;padding:18px 12px;font-size:15px;font-weight:800}
+#detail{font-size:13px;margin:10px 0 0}.submit{width:100%;min-height:48px;background:#1b1a18;color:#fff;border:0;border-radius:11px;padding:18px 12px;font-size:15px;font-weight:800;cursor:pointer}
 .submit:disabled{background:#aaa}.foot{margin-top:21px;font-size:12px;color:#898683}
 @media(max-width:370px){h1{font-size:32px}}
 </style><script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script></head>
@@ -22,6 +24,7 @@ p{font-size:14px;line-height:1.9;color:#65615d}
 <h1>LINE 身分綁定<small>首次會員開通</small></h1>
 <p>首次到店由工作室核對會員身分，掃描專屬 QR Code 後使用本人 LINE 帳號完成綁定。連結有效 10 分鐘，且僅能使用一次。</p>
 <div class="art"><span>DRIFTER / SECURE BINDING</span><h2>第一次綁定，<br>保護你的紀錄。</h2><span>SINGLE USE · 10 MINUTES</span></div>
+<div class="panel" role="status" aria-live="polite" style="border-color:#b9986d;background:#fffaf2"><strong>目前系統維護設定中，2027/01/01 正式開啟</strong><p style="margin:8px 0 0;font-size:13px">首次會員綁定正進行上線前設定；既有正常預約與人工客服（LINE 官方帳號 <strong>@866obeca</strong>）不受影響。<br><a href="./index.html" style="display:inline-block;margin-top:8px;font-weight:700;text-decoration:underline">← 前往正常線上預約</a></p></div>
 <div class="panel" aria-live="polite"><div id="status" class="status">正在準備 LINE 綁定…</div><p id="detail">請掃描工作室提供的會員專屬 QR Code。</p></div>
 <form id="portalForm" method="POST" target="_top" autocomplete="off" data-member-access="2011856045-PfCKIOb3" action="https://script.google.com/macros/s/AKfycbwVJ_6J2b54Jmy8o8rdvSVtXREyNbiGfKVHtyAPD0qoSYJnfPT8JOY0_WwHSZeQQMUZmA/exec">
 <input type="hidden" name="p5Protocol" value="P5-LINE-2"><input type="hidden" name="memberAccess" value="P5-MEMBER-23"><input type="hidden" name="bindingAccess" value="P5-BIND-24">
@@ -29,5 +32,5 @@ p{font-size:14px;line-height:1.9;color:#65615d}
 <button type="submit" class="submit" id="open" disabled>確認綁定我的 LINE 帳號</button></form>
 <p class="foot">此頁不要求輸入 LINE User ID。只有工作室核發、有效且未使用過的綁定碼可完成綁定。</p>
 </main>
-<script src="./member-access-v23.js?v=25"></script>
+<script src="./member-access-v23.js?v=26"></script>
 </body></html>
