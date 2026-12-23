@@ -69,17 +69,18 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
 (() => {
   'use strict';
   const MAINTENANCE_MODE = true;
+  const IS_TEST_PARAM = new URLSearchParams(location.search).get('mode') === 'test';
   const btn = document.getElementById('openBtn');
   const status = document.getElementById('status');
   const detail = document.getElementById('detail');
   const form = document.getElementById('myBookingsForm');
   const tokenInput = document.getElementById('id_token');
-  if (MAINTENANCE_MODE) {
+  if (MAINTENANCE_MODE && !IS_TEST_PARAM) {
     if (btn) btn.disabled = true;
     return;
   }
   const banner = document.getElementById('maintenanceBanner');
-  if (banner) banner.style.display = 'none';
+  if (banner && !MAINTENANCE_MODE) banner.style.display = 'none';
   async function start() {
     try {
       const endpoint = new URL(form.getAttribute('action'));
@@ -90,7 +91,8 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
       if (!window.liff) throw Error();
       await liff.init({ liffId: form.dataset.liffId });
       const s = await pairPromise;
-      if (!s || s.ok !== true || s.g4Ready !== true) {
+      const allowed = s && s.ok === true && (s.g4Ready === true || (IS_TEST_PARAM && s.g4TestMode === true));
+      if (!allowed) {
         status.textContent = '目前系統維護設定中，2027/01/01 正式開啟';
         return;
       }
