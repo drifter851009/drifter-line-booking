@@ -1,8 +1,18 @@
 // DRIFTER member entry, paired with the public P5-LINE-2 member routes.
 (() => {
   'use strict';
+  const MAINTENANCE_MODE = true;
   const form = document.querySelector('form[data-member-access]');
   if (!form) return;
+  if (MAINTENANCE_MODE) {
+    const btn = form.querySelector('button[type=submit]');
+    const st = document.getElementById('status');
+    const dt = document.getElementById('detail');
+    if (btn) btn.disabled = true;
+    if (st) st.textContent = '目前系統維護設定中，2027/01/01 正式開啟';
+    if (dt) dt.textContent = '既有正常預約與人工客服（LINE 官方帳號 @866obeca）不受影響。';
+    return;
+  }
   const action = form.elements.namedItem('action').value;
   const isOrder = action === 'g1OrderOpen';
   const isPassport = action === 'memberPassportView';
@@ -41,6 +51,7 @@
   function lock() {
     ready = false;
     button.disabled = true;
+    button.setAttribute('aria-busy', 'false');
     label.textContent = initial;
     clearInputs();
   }
@@ -118,6 +129,7 @@
       }
       say('正在確認入口與 LINE 登入狀態…','');
       if (!window.liff) throw Error();
+      const pairPromise = paired();
       await liff.init({liffId:form.dataset.memberAccess});
       if (run !== generation) return;
       const back = new URL(location.pathname, location.origin);
@@ -126,7 +138,7 @@
         history.replaceState(null, '', back.href);
         if (resolved && resolved !== ticket) throw Error();
       }
-      if (!(await paired())) {
+      if (!(await pairPromise)) {
         if (run === generation) say('目前無法開啟此服務。','請稍後由官方 LINE 重新開啟，或聯絡工作室。');
         return;
       }
@@ -169,6 +181,7 @@
       submitted = true;
       ready = false;
       button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
       label.textContent = isBinding ? '正在驗證並綁定…' : '正在安全讀取…';
       setTimeout(clearInputs, 0);
       setTimeout(() => {
@@ -182,7 +195,7 @@
       }
     }
   });
-  window.addEventListener('pagehide', () => {
+  window.addEventListener('pagehide',()=>{
     ++generation;
     ticket = '';
     lock();
