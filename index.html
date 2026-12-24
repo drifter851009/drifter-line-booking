@@ -61,7 +61,11 @@
       <p>線上預約</p>
     </div>
 
-    <div id="loading" class="card status">正在確認 LINE 身分…</div>
+    <div id="loading" class="card status" role="status" aria-live="polite" style="border:1px solid #b9986d;background:#fffaf2;text-align:left;padding:24px 20px">
+      <div style="display:inline-block;background:#1b1a18;color:#fff;font-size:11px;font-weight:800;letter-spacing:.08em;padding:5px 10px;border-radius:100px;margin-bottom:12px">系統維護公告 · MAINTENANCE</div>
+      <h2 style="font-size:20px;margin:0 0 10px;color:#1d1b19">目前系統維護設定中，2027/01/01 正式開啟</h2>
+      <p style="font-size:14px;color:#5f5951;line-height:1.75;margin:0">線上預約正進行上線前最後設定。如需預約或協助，請直接私訊 DRIFTER LINE 官方帳號 <strong>@866obeca</strong> 由專人協助。</p>
+    </div>
 
     <form id="bookingForm" class="card hidden" method="post" autocomplete="off">
       <input type="hidden" name="p5Protocol" value="P5-LINE-2">
@@ -584,7 +588,14 @@
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 
+  const MAINTENANCE_MODE = true;
+
   async function init() {
+    if (MAINTENANCE_MODE) {
+      form.classList.add('hidden');
+      loading.classList.remove('hidden');
+      return;
+    }
     try {
       if (!BACKEND_URL.startsWith('https://script.google.com/macros/s/')) {
         throw new Error('尚未設定後端網址');
