@@ -68,6 +68,7 @@
     </div>
 
     <form id="bookingForm" class="card hidden" method="post" autocomplete="off">
+      <a class="member-home" href="./my-bookings.html">我的預約（查詢／改期／取消）</a>
       <input type="hidden" name="p5Protocol" value="P5-LINE-2">
       <input type="hidden" id="id_token" name="id_token">
       <input type="hidden" id="customer_type" name="customer_type">
@@ -410,6 +411,12 @@
   }
 
   function loadAvailability(date) {
+    const minDate = '2027-01-01';
+    if (!date || date < minDate) {
+      timeSelect.innerHTML = '<option value="">線上預約僅開放 2027/01/01 起（請私訊 @866obeca 人工協助）</option>';
+      timeSelect.disabled = true;
+      return;
+    }
     timeSelect.disabled = true;
     timeSelect.innerHTML = '<option value="">讀取可預約時段中…</option>';
 
@@ -422,6 +429,11 @@
       if (dateInput.value !== date) return;
 
       // 公休日與一般滿額必須呈現不同訊息。
+      if (data && data.ok && data.beforeLaunch === true) {
+        timeSelect.innerHTML = `<option value="">${data.message || '線上預約僅開放 2027/01/01 起'}</option>`;
+        timeSelect.disabled = true;
+        return;
+      }
       if (data && data.ok && data.holidayClosed === true) {
         timeSelect.innerHTML = '<option value="">本日公休，請選擇其他日期</option>';
         timeSelect.disabled = true;
@@ -615,7 +627,9 @@
       loginToken = idToken;
       if (!currentLogin()) throw Error('請重新登入');
       form.action = BACKEND_URL;
-      dateInput.min = todayLocal();
+      const MIN_BOOKING_DATE = '2027-01-01';
+      const todayStr = todayLocal();
+      dateInput.min = todayStr > MIN_BOOKING_DATE ? todayStr : MIN_BOOKING_DATE;
 
       loadFirstExperienceEligibility();
       if (/^09\d{8}$/.test(phoneInput.value.replace(/\D/g, ''))) loadBookingEligibilityForPhone(phoneInput.value);
