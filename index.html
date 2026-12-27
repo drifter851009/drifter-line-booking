@@ -157,12 +157,16 @@
       lastEligibilityPhone === phoneInput.value.replace(/\D/g, '');
   }
   function mayRequestTrial() {
+    const codeVal = normalizePartnerCode(partnerCodeInput.value);
+    const manualValid = !!activeTrialCode && activeTrialCode.code === codeVal;
+    const autoValid = !codeVal && g6AutoEligible === true;
     return currentLogin() && currentPhone() && lineFirstEligibility === true &&
-      phoneFirstEligibility === true && !activePartnerOffer && !!activeTrialCode &&
-      activeTrialCode.code === normalizePartnerCode(partnerCodeInput.value);
+      phoneFirstEligibility === true && !activePartnerOffer && (manualValid || autoValid);
   }
   let activePartnerOffer = null;
   let activeTrialCode = null;
+  let g6AutoEligible = null;
+  let g6AutoSeq = 0;
   let partnerCodeValidationSeq = 0;
   let partnerCodeTimer = null;
 
@@ -188,21 +192,34 @@
       return;
     }
 
-    // 第一次體驗改為一次性優惠碼資格制：沒有有效體驗碼，一律不開放。
-    if (!activeTrialCode) {
+    const codeVal = normalizePartnerCode(partnerCodeInput.value);
+    const hasManualTrial = !!activeTrialCode && activeTrialCode.code === codeVal;
+    const canAutoTrial = !codeVal && g6AutoEligible === true;
+
+    if (!hasManualTrial && !canAutoTrial) {
       firstExperienceBtn.disabled = true;
-      firstExperienceBtn.textContent = '第一次體驗（需優惠碼）';
+      firstExperienceBtn.textContent = g6AutoEligible === false ? '第一次體驗（不符資格）' : '第一次體驗（審核中）';
       firstExperienceBtn.classList.remove('active');
       if (typeInput.value === '第一次體驗') setSelectedType('');
-      firstExperienceNote.textContent = '第一次體驗需輸入有效的一次性體驗優惠碼。';
+      if (g6AutoEligible === false) {
+        firstExperienceNote.textContent = '經系統審核目前不符合首次體驗優惠資格，請選擇「單次」或「會員預約」。';
+      } else if (!currentPhone()) {
+        firstExperienceNote.textContent = '請輸入完整手機號碼；符合首次體驗資格時將自動套用優惠，免手動輸入優惠碼。';
+      } else if (codeVal) {
+        firstExperienceNote.textContent = '此優惠碼非有效首次體驗碼，請確認後重試或清空由系統自動審核。';
+      } else {
+        firstExperienceNote.textContent = '正在核對首次體驗自動優惠資格…（如暫無法確認，送出前將由工作室人工協助）';
+      }
       return;
     }
 
     const canApply = mayRequestTrial();
     firstExperienceBtn.disabled = !canApply;
-    firstExperienceBtn.textContent = '第一次體驗';
+    firstExperienceBtn.textContent = canAutoTrial ? '第一次體驗（已自動套用優惠）' : '第一次體驗';
     if (canApply) {
-      firstExperienceNote.textContent = '可申請第一次體驗，送出時將再次核對資格。';
+      firstExperienceNote.textContent = canAutoTrial
+        ? '已符合首次體驗資格，送出後將自動預留優惠；最終資格須於到店後使用原預約 LINE 帳號掃碼核銷。'
+        : '可申請第一次體驗，送出時將再次核對資格。';
       return;
     }
     if (typeInput.value === '第一次體驗') setSelectedType('');
@@ -246,6 +263,7 @@
     // 未綁定新客僅可申請。手機歷史由伺服器在送出時核對，不在查詢時揭露。
     phoneFirstEligibility = !memberFound && data.firstExperienceEligible === true;
     refreshFirstExperienceState();
+    loadG6TrialEligibility(lastEligibilityPhone);
 
     if (memberEligible) {
       memberBtn.disabled = false;
@@ -272,6 +290,24 @@
         memberNote.textContent = '';
       }
     }
+  }
+  async function loadG6TrialEligibility(phone) {
+    const normalized = String(phone || '').replace(/\D/g, '');
+    if (!/^09\d{8}$/.test(normalized) || !currentLogin() || activePartnerOffer) {
+      g6AutoEligible = null;
+      refreshFirstExperienceState();
+      return;
+    }
+    const seq = ++g6AutoSeq;
+    try {
+      const data = await checkedEligibility('g6TrialEligibility', normalized);
+      if (seq !== g6AutoSeq) return;
+      g6AutoEligible = data.eligible === true;
+    } catch (_) {
+      if (seq !== g6AutoSeq) return;
+      g6AutoEligible = null;
+    }
+    refreshFirstExperienceState();
   }
 
   let eligibilityGeneration = 0;
@@ -553,9 +589,9 @@
       formError.textContent = '此體驗優惠碼僅適用「第一次體驗」。';
       return;
     }
-    if (typeInput.value === '第一次體驗' && !activeTrialCode) {
+    if (typeInput.value === '第一次體驗' && !activeTrialCode && !(!partnerCode && g6AutoEligible === true)) {
       e.preventDefault();
-      formError.textContent = '第一次體驗需輸入有效的一次性體驗優惠碼。';
+      formError.textContent = '第一次體驗需輸入有效的一次性體驗優惠碼，或清空由系統自動審核。';
       return;
     }
 
@@ -627,6 +663,14 @@
       await requirePairedBackend();
       loginToken = idToken;
       if (!currentLogin()) throw Error('請重新登入');
+
+      // G6-B: Arrival QR redemption mode (?g6qr=1&b=bookingId&t=token) — POST-only on explicit click.
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get('g6qr') === '1' && qs.get('b') && qs.get('t')) {
+        handleG6QrLanding_(qs.get('b'), qs.get('t'), idToken);
+        return;
+      }
+
       form.action = BACKEND_URL;
       const MIN_BOOKING_DATE = '2027-01-01';
       const todayStr = todayLocal();
@@ -642,6 +686,51 @@
       loginToken='';
       loading.textContent = '無法核對預約服務版本或 LINE 身分，請重新從 LINE 開啟，或聯絡工作室。';
     }
+  }
+
+  function handleG6QrLanding_(bookingId, qrToken, idToken) {
+    form.classList.add('hidden');
+    loading.classList.remove('hidden');
+    loading.innerHTML = '';
+    const title = document.createElement('h2');
+    title.style.cssText = 'font-size:19px;margin:0 0 10px;color:#1d1b19';
+    title.textContent = '到店核銷首次體驗優惠';
+    const info = document.createElement('p');
+    info.style.cssText = 'font-size:14px;color:#5f5951;line-height:1.7;margin:0 0 14px';
+    info.textContent = '請確認您本人已到達 DRIFTER 工作室，並使用原預約 LINE 帳號點擊下方按鈕完成核銷。';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '確認到店核銷';
+    btn.style.cssText = 'width:100%;padding:12px;border:0;border-radius:10px;background:#1d1b19;color:#d6b77b;font-size:16px;font-weight:600;cursor:pointer';
+    const msg = document.createElement('p');
+    msg.style.cssText = 'font-size:13px;color:#555;margin:12px 0 0;line-height:1.6';
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = '核銷驗證中…';
+      try {
+        const body = new URLSearchParams({ action: 'g6RedeemQr', id_token: idToken, booking_id: bookingId, qr_token: qrToken, p5Protocol: protocol });
+        const resp = await fetch(BACKEND_URL, { method: 'POST', body, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+        const res = await resp.json();
+        if (res && res.ok === true) {
+          msg.style.color = '#1e6b3a';
+          msg.textContent = '核銷成功！首次體驗優惠已正式套用（時間：' + String(res.redeemedAt || '') + '）。';
+          btn.textContent = '已完成核銷';
+        } else {
+          msg.style.color = '#a12622';
+          msg.textContent = '核銷未完成：' + String((res && res.error) || 'INVALID_OR_EXPIRED') + '。請聯絡現場服務人員重新產生 QR Code。';
+          btn.textContent = '無法核銷';
+        }
+      } catch (_) {
+        msg.style.color = '#a12622';
+        msg.textContent = '網路或驗證異常，請聯絡現場服務人員協助核對。';
+        btn.disabled = false;
+        btn.textContent = '重新確認核銷';
+      }
+    });
+    loading.appendChild(title);
+    loading.appendChild(info);
+    loading.appendChild(btn);
+    loading.appendChild(msg);
   }
 
   window.addEventListener('load', init);
