@@ -639,7 +639,7 @@
 
   const MAINTENANCE_MODE = true;
 
-  function g1LiffStateRedirect_() {
+  function g1LiffStateTicket_() {
     try {
       const qs = new URLSearchParams(window.location.search);
       const states = qs.getAll('liff.state');
@@ -649,14 +649,57 @@
       if (u.pathname !== '/member-center.html' && u.pathname !== '/drifter-line-booking/member-center.html') return '';
       const tickets = u.searchParams.getAll('ticket');
       if (tickets.length !== 1 || !/^[0-9a-f]{64}$/i.test(tickets[0])) return '';
-      return './member-center.html?ticket=' + encodeURIComponent(tickets[0]);
+      return tickets[0];
     } catch (_) { return ''; }
   }
+
+  function renderG1ManualStop_(ticket, heading, desc) {
+    form.classList.add('hidden');
+    loading.classList.remove('hidden');
+    loading.textContent = '';
+    const h = document.createElement('h2');
+    h.style.cssText = 'font-size:19px;margin:0 0 10px;color:#1d1b19';
+    h.textContent = heading;
+    const p = document.createElement('p');
+    p.style.cssText = 'font-size:14px;color:#5f5951;line-height:1.7;margin:0 0 14px';
+    p.textContent = desc;
+    loading.appendChild(h);
+    loading.appendChild(p);
+    if (ticket) {
+      const a = document.createElement('a');
+      a.href = './member-center.html?ticket=' + encodeURIComponent(ticket);
+      a.textContent = '手動前往我的方案與契約 →';
+      a.style.cssText = 'display:block;width:100%;text-align:center;padding:13px;border-radius:10px;background:#1b1a18;color:#fff;font-size:15px;font-weight:700;text-decoration:none';
+      loading.appendChild(a);
+    }
+  }
+
   async function init() {
     if (MAINTENANCE_MODE) {
-      const g1Target = g1LiffStateRedirect_();
-      if (g1Target) {
-        window.location.replace(g1Target);
+      const g1Ticket = g1LiffStateTicket_();
+      if (g1Ticket) {
+        form.classList.add('hidden');
+        loading.classList.remove('hidden');
+        // Loop guard: allow at most 1 automatic liff.init() handoff per 15s window.
+        let hopped = false;
+        try {
+          const prev = JSON.parse(sessionStorage.getItem('drifter_g1_liff_init_v1') || 'null');
+          if (prev && prev.t && (Date.now() - prev.t) < 15000 && prev.c >= 1) hopped = true;
+          else sessionStorage.setItem('drifter_g1_liff_init_v1', JSON.stringify({ c: 1, t: Date.now() }));
+        } catch (_) {}
+        if (hopped) {
+          renderG1ManualStop_(g1Ticket, '已停止自動轉址', '偵測到重複跳轉，系統已自動停止以避免循環。請關閉此頁面後重新掃描工作室 QR Code，或點擊下方按鈕手動前往。');
+          return;
+        }
+        try {
+          if (window.liff && !window.liff.id) {
+            await window.liff.init({ liffId: LIFF_ID });
+          }
+        } catch (_) {
+          renderG1ManualStop_(g1Ticket, '無法自動開啟契約入口', 'LINE 驗證初始化未完成，請關閉此頁面後重新掃描工作室 QR Code，或點擊下方按鈕手動前往。');
+          return;
+        }
+        renderG1ManualStop_(g1Ticket, '契約審閱入口已備妥', '請點擊下方按鈕進入「我的方案與契約」確認本人 LINE 身分。');
         return;
       }
       form.classList.add('hidden');
