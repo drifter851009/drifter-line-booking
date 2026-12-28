@@ -5,7 +5,26 @@
   const form = document.querySelector('form[data-member-access]');
   if (!form) return;
   const action = form.elements.namedItem('action').value;
-  const hasG1Ticket = action === 'g1OrderOpen' && /^[0-9a-f]{64}$/i.test(new URLSearchParams(location.search).get('ticket') || '');
+  let hasG1Ticket = false;
+  if (action === 'g1OrderOpen') {
+    try {
+      const params = new URLSearchParams(location.search);
+      const list = params.getAll('ticket');
+      const states = params.getAll('liff.state');
+      if (states.length <= 1 && list.length <= 1) {
+        if (states.length) {
+          const u = new URL(states[0], location.href.split('?')[0]);
+          if (u.origin === location.origin && !u.username && !u.password) {
+            const inner = u.searchParams.getAll('ticket');
+            if (inner.length && !u.hash && ['/', '/member-center.html', location.pathname].includes(u.pathname)) {
+              list.push(...inner);
+            }
+          }
+        }
+        hasG1Ticket = list.length === 1 && /^[0-9a-f]{64}$/i.test(list[0]);
+      }
+    } catch (_) { hasG1Ticket = false; }
+  }
   if (MAINTENANCE_MODE && !hasG1Ticket) {
     const btn = form.querySelector('button[type=submit]');
     const st = document.getElementById('status');
