@@ -4,7 +4,9 @@
   const MAINTENANCE_MODE = true;
   const form = document.querySelector('form[data-member-access]');
   if (!form) return;
-  if (MAINTENANCE_MODE) {
+  const action = form.elements.namedItem('action').value;
+  const hasG1Ticket = action === 'g1OrderOpen' && /^[0-9a-f]{64}$/i.test(new URLSearchParams(location.search).get('ticket') || '');
+  if (MAINTENANCE_MODE && !hasG1Ticket) {
     const btn = form.querySelector('button[type=submit]');
     const st = document.getElementById('status');
     const dt = document.getElementById('detail');
@@ -13,7 +15,10 @@
     if (dt) dt.textContent = '既有正常預約與人工客服（LINE 官方帳號 @866obeca）不受影響。';
     return;
   }
-  const action = form.elements.namedItem('action').value;
+  if (hasG1Ticket) {
+    const mb = document.getElementById('maintenanceBanner');
+    if (mb) mb.classList.add('hidden');
+  }
   const isOrder = action === 'g1OrderOpen';
   const isPassport = action === 'memberPassportView';
   const isBinding = action === 'memberBindingClaim';
