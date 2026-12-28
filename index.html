@@ -639,8 +639,26 @@
 
   const MAINTENANCE_MODE = true;
 
+  function g1LiffStateRedirect_() {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      const states = qs.getAll('liff.state');
+      if (states.length !== 1) return '';
+      const u = new URL(states[0], window.location.href);
+      if (u.origin !== window.location.origin || u.username || u.password || u.hash) return '';
+      if (u.pathname !== '/member-center.html' && u.pathname !== '/drifter-line-booking/member-center.html') return '';
+      const tickets = u.searchParams.getAll('ticket');
+      if (tickets.length !== 1 || !/^[0-9a-f]{64}$/i.test(tickets[0])) return '';
+      return './member-center.html?ticket=' + encodeURIComponent(tickets[0]);
+    } catch (_) { return ''; }
+  }
   async function init() {
     if (MAINTENANCE_MODE) {
+      const g1Target = g1LiffStateRedirect_();
+      if (g1Target) {
+        window.location.replace(g1Target);
+        return;
+      }
       form.classList.add('hidden');
       loading.classList.remove('hidden');
       return;
