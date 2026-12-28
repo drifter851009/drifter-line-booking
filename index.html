@@ -653,6 +653,23 @@
     } catch (_) { return ''; }
   }
 
+  function extractG6QrParams_() {
+    try {
+      let qs = new URLSearchParams(window.location.search);
+      const states = qs.getAll('liff.state');
+      if (states.length > 1) return null;
+      if (states.length === 1) {
+        const u = new URL(states[0], window.location.href);
+        if (u.origin !== window.location.origin || u.username || u.password || u.hash) return null;
+        if (u.pathname !== '/' && u.pathname !== '/index.html' && u.pathname !== '/drifter-line-booking/' && u.pathname !== '/drifter-line-booking/index.html') return null;
+        qs = u.searchParams;
+      }
+      const modes = qs.getAll('g6qr'), bs = qs.getAll('b'), ts = qs.getAll('t');
+      if (modes.length !== 1 || modes[0] !== '1' || bs.length !== 1 || ts.length !== 1 || !bs[0] || !ts[0]) return null;
+      return { b: bs[0], t: ts[0] };
+    } catch (_) { return null; }
+  }
+
   function renderG1ManualStop_(ticket, heading, desc) {
     form.classList.add('hidden');
     loading.classList.remove('hidden');
@@ -711,7 +728,9 @@
         throw new Error('尚未設定後端網址');
       }
 
-      await liff.init({ liffId: LIFF_ID });
+      if (!window.liff.id) {
+        await liff.init({ liffId: LIFF_ID });
+      }
 
       if (!liff.isLoggedIn()) {
         liff.login({ redirectUri: window.location.href });
@@ -725,10 +744,10 @@
       loginToken = idToken;
       if (!currentLogin()) throw Error('請重新登入');
 
-      // G6-B: Arrival QR redemption mode (?g6qr=1&b=bookingId&t=token) — POST-only on explicit click.
-      const qs = new URLSearchParams(window.location.search);
-      if (qs.get('g6qr') === '1' && qs.get('b') && qs.get('t')) {
-        handleG6QrLanding_(qs.get('b'), qs.get('t'), idToken);
+      // G6-B: Parse g6qr ONLY AFTER liff.init() resolves (supports direct query and same-origin liff.state).
+      const g6Params = extractG6QrParams_();
+      if (g6Params) {
+        handleG6QrLanding_(g6Params.b, g6Params.t, idToken);
         return;
       }
 
