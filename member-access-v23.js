@@ -37,6 +37,22 @@
   if (hasG1Ticket) {
     const mb = document.getElementById('maintenanceBanner');
     if (mb) mb.classList.add('hidden');
+    // Loop guard: stop automatic liff.init() if reloaded > 2 times within 15s.
+    try {
+      const raw = JSON.parse(sessionStorage.getItem('drifter_mc_g1_guard_v1') || 'null');
+      const now = Date.now();
+      const cnt = (raw && (now - raw.t) < 15000) ? (raw.c + 1) : 1;
+      sessionStorage.setItem('drifter_mc_g1_guard_v1', JSON.stringify({ c: cnt, t: now }));
+      if (cnt > 2) {
+        const pu = document.getElementById('purchase');
+        const st = document.getElementById('status');
+        const bt = form.querySelector('button[type=submit]');
+        if (pu) pu.classList.remove('hidden');
+        if (bt) bt.disabled = true;
+        if (st) st.textContent = '偵測到重複轉址，已自動停止以避免循環。請關閉此頁面後重新掃描工作室 QR Code。';
+        return;
+      }
+    } catch (_) {}
   }
   const isOrder = action === 'g1OrderOpen';
   const isPassport = action === 'memberPassportView';
@@ -154,7 +170,7 @@
       say('正在確認入口與 LINE 登入狀態…','');
       if (!window.liff) throw Error();
       const pairPromise = paired();
-      await liff.init({liffId:form.dataset.memberAccess});
+      if (!liff.id) await liff.init({liffId:form.dataset.memberAccess});
       if (run !== generation) return;
       const back = new URL(location.pathname, location.origin);
       if (needsTicket) {
@@ -180,6 +196,10 @@
       if (!validToken()) throw Error();
       say('請確認使用本人 LINE 帳號。', isOrder ? '按下方按鈕查看案件進度。' :
           isBinding ? '確認後將綁定工作室已核對的會員資料。' : isPassport ? '工作室會核對綁定身分及查閱權限。' : '僅顯示本人尚待簽署的舊制契約。');
+      try {
+        sessionStorage.removeItem('drifter_g1_liff_init_v1');
+        sessionStorage.removeItem('drifter_mc_g1_guard_v1');
+      } catch (_) {}
       ready = true;
       button.disabled = false;
     } catch (_) {
