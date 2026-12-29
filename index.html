@@ -776,10 +776,17 @@
         const gateBody = new URLSearchParams({ action: 'g6TrialEligibility', id_token: idToken, p5Protocol: protocol });
         const gateResp = await fetch(BACKEND_URL, { method: 'POST', body: gateBody, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
         const gateJson = await gateResp.json();
-        if (!gateJson || gateJson.ok !== true) {
+        // g6HandleEligibilityPost_ checks g6TestLineAllowed_(sub) BEFORE g6CheckFirstExpEligibility_(sub, phone).
+        // When phone is omitted on page load, OWNER receives { ok:false, reason:'MISSING_IDENTITY_OR_PHONE' }.
+        // Non-OWNER receives 'TEST_IDENTITY_REQUIRED'; invalid token receives 'UNAUTHORIZED_OR_INVALID'.
+        const ownerPassed = gateJson && (gateJson.ok === true || gateJson.reason === 'MISSING_IDENTITY_OR_PHONE');
+        if (!ownerPassed) {
+          const reasonCode = String((gateJson && gateJson.reason) || 'NETWORK_OR_UNKNOWN');
           form.classList.add('hidden');
           loading.classList.remove('hidden');
-          loading.textContent = '僅限核准測試帳號（OWNER）可進入受控驗收入口。';
+          loading.textContent = reasonCode === 'TEST_IDENTITY_REQUIRED'
+            ? '僅限核准測試帳號（OWNER）可進入受控驗收入口。'
+            : '受控驗收身分驗證未通過（' + reasonCode + '），請從本人 LINE 重新開啟。';
           return;
         }
       }
