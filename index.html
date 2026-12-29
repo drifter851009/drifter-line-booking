@@ -691,24 +691,7 @@
     }
   }
 
-  function isG6UatEntry_() {
-    try {
-      let qs = new URLSearchParams(window.location.search);
-      const states = qs.getAll('liff.state');
-      if (states.length > 1) return false;
-      if (states.length === 1) {
-        const u = new URL(states[0], window.location.href);
-        if (u.origin !== window.location.origin || u.username || u.password || u.hash) return false;
-        if (u.pathname !== '/' && u.pathname !== '/index.html' && u.pathname !== '/drifter-line-booking/' && u.pathname !== '/drifter-line-booking/index.html') return false;
-        qs = u.searchParams;
-      }
-      const flags = qs.getAll('g6uat');
-      return flags.length === 1 && flags[0] === '1';
-    } catch (_) { return false; }
-  }
-
   async function init() {
-    let g6UatActive = false;
     if (MAINTENANCE_MODE) {
       const g1Ticket = g1LiffStateTicket_();
       if (g1Ticket) {
@@ -736,12 +719,9 @@
         renderG1ManualStop_(g1Ticket, '契約審閱入口已備妥', '請點擊下方按鈕進入「我的方案與契約」確認本人 LINE 身分。');
         return;
       }
-      if (!isG6UatEntry_()) {
-        form.classList.add('hidden');
-        loading.classList.remove('hidden');
-        return;
-      }
-      g6UatActive = true;
+      form.classList.add('hidden');
+      loading.classList.remove('hidden');
+      return;
     }
     try {
       if (!BACKEND_URL.startsWith('https://script.google.com/macros/s/')) {
@@ -763,33 +743,6 @@
       await requirePairedBackend();
       loginToken = idToken;
       if (!currentLogin()) throw Error('請重新登入');
-      // G6-UAT extra backend identity gate: require bookingReady=true AND OWNER allowlist pass before showing form!
-      if (g6UatActive) {
-        const stResp = await fetch(BACKEND_URL + '?action=p5ClientStatus', { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
-        const stJson = await stResp.json();
-        if (!stJson || stJson.bookingReady !== true) {
-          form.classList.add('hidden');
-          loading.classList.remove('hidden');
-          loading.textContent = '受控驗收尚未啟用（bookingReady=false），公開維護持續生效。';
-          return;
-        }
-        const gateBody = new URLSearchParams({ action: 'g6TrialEligibility', id_token: idToken, p5Protocol: protocol });
-        const gateResp = await fetch(BACKEND_URL, { method: 'POST', body: gateBody, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
-        const gateJson = await gateResp.json();
-        // g6HandleEligibilityPost_ checks g6TestLineAllowed_(sub) BEFORE g6CheckFirstExpEligibility_(sub, phone).
-        // When phone is omitted on page load, OWNER receives { ok:false, reason:'MISSING_IDENTITY_OR_PHONE' }.
-        // Non-OWNER receives 'TEST_IDENTITY_REQUIRED'; invalid token receives 'UNAUTHORIZED_OR_INVALID'.
-        const ownerPassed = gateJson && (gateJson.ok === true || gateJson.reason === 'MISSING_IDENTITY_OR_PHONE');
-        if (!ownerPassed) {
-          const reasonCode = String((gateJson && gateJson.reason) || 'NETWORK_OR_UNKNOWN');
-          form.classList.add('hidden');
-          loading.classList.remove('hidden');
-          loading.textContent = reasonCode === 'TEST_IDENTITY_REQUIRED'
-            ? '僅限核准測試帳號（OWNER）可進入受控驗收入口。'
-            : '受控驗收身分驗證未通過（' + reasonCode + '），請從本人 LINE 重新開啟。';
-          return;
-        }
-      }
 
       // G6-B: Parse g6qr ONLY AFTER liff.init() resolves (supports direct query and same-origin liff.state).
       const g6Params = extractG6QrParams_();
