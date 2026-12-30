@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://static.line-scdn.net" crossorigin>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="./vendor/qrcode.min.js"></script>
 <style>
 :root{color-scheme:light;--ink:#1d1b19;--muted:#68635c;--edge:#dedbd5;--paper:#fff;--bg:#f4f1ec;--gold:#b9986d;--dark:#1b1a18}
 *{box-sizing:border-box}
@@ -63,6 +64,16 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
     </form>
   </section>
 
+  <section class="panel hidden" id="g6bCheckinQrPanel" aria-label="到店報到 QR Code" style="display:none">
+    <div class="eyebrow">ARRIVAL CHECK-IN · 到店報到</div>
+    <h2>我的到店 QR Code</h2>
+    <p>抵達工作室後出示此 5 分鐘動態 QR 給管理者掃描。重新產生即作廢舊碼，QR 不含明文個資或健康資料。</p>
+    <div id="g6bQrCanvas" style="display:flex;justify-content:center;margin:16px auto;min-height:220px"></div>
+    <div class="status" id="g6bQrStatus">尚未產生到店 QR。</div>
+    <label for="g6bBookingIdInput" style="display:block;font-size:13px;font-weight:700;margin:8px 0 4px">預約編號</label>
+    <input id="g6bBookingIdInput" type="text" placeholder="請輸入本人預約編號" style="width:100%;padding:12px;border:1px solid #d5d0c7;border-radius:10px;font-size:16px;margin-bottom:10px">
+    <button type="button" class="btn" id="g6bIssueQrBtn">產生 5 分鐘動態到店 QR</button>
+  </section>
   <footer>改期與取消須經工作室審核確認，審核完成前原預約維持不變。</footer>
 </main>
 <script>
@@ -79,13 +90,35 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
     return false;
   }
   const IS_TEST_PARAM = hasTestParam();
+  const IS_CHECKIN_PARAM = (() => {
+    try {
+      const sp = new URLSearchParams(location.search);
+      if (sp.get('mode') === 'checkin') return true;
+      const ls = sp.get('liff.state') || '';
+      if (ls && /(?:^|[?&])mode=checkin(?:&|$)/.test(ls)) return true;
+    } catch (_) {}
+    return false;
+  })();
+  const INITIAL_BOOKING_ID = (() => {
+    try {
+      const sp = new URLSearchParams(location.search);
+      const b = sp.get('b');
+      if (b) return b.trim();
+      const ls = sp.get('liff.state') || '';
+      if (ls) {
+        const u = new URL(ls, location.href);
+        return (u.searchParams.get('b') || '').trim();
+      }
+    } catch (_) {}
+    return '';
+  })();
   const btn = document.getElementById('openBtn');
   const status = document.getElementById('status');
   const detail = document.getElementById('detail');
   const form = document.getElementById('myBookingsForm');
   const tokenInput = document.getElementById('id_token');
   const banner = document.getElementById('maintenanceBanner');
-  if (MAINTENANCE_MODE && !IS_TEST_PARAM) {
+  if (MAINTENANCE_MODE && !IS_TEST_PARAM && !IS_CHECKIN_PARAM) {
     if (btn) btn.disabled = true;
     return;
   }
@@ -100,6 +133,84 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
       if (!window.liff) throw Error();
       await liff.init({ liffId: form.dataset.liffId });
       const s = await pairPromise;
+      if (IS_CHECKIN_PARAM) {
+        if (!liff.isLoggedIn()) {
+          liff.login({ redirectUri: location.origin + location.pathname + '?mode=checkin' + (INITIAL_BOOKING_ID ? '&b=' + encodeURIComponent(INITIAL_BOOKING_ID) : '') });
+          return;
+        }
+        const id = liff.getIDToken();
+        if (!id || id.length < 30 || id.length > 6000) throw Error();
+        if (btn) btn.disabled = true;
+        status.textContent = '已驗證本人 LINE 登入狀態（到店報到 QR 模式）';
+        detail.textContent = '自助預約查詢與異動維持維護鎖定；請於下方產生到店 QR。';
+        const panel = document.getElementById('g6bCheckinQrPanel');
+        const box = document.getElementById('g6bQrCanvas');
+        const qrStatus = document.getElementById('g6bQrStatus');
+        const bookingInput = document.getElementById('g6bBookingIdInput');
+        const issueBtn = document.getElementById('g6bIssueQrBtn');
+        if (panel) {
+          panel.classList.remove('hidden');
+          panel.style.display = 'block';
+        }
+        if (bookingInput) bookingInput.value = INITIAL_BOOKING_ID;
+        if (issueBtn) {
+          issueBtn.addEventListener('click', async () => {
+            const bookingId = String((bookingInput && bookingInput.value) || '').trim();
+            if (!bookingId) {
+              if (qrStatus) qrStatus.textContent = '請先輸入本人預約編號。';
+              return;
+            }
+            const liveToken = liff.getIDToken() || '';
+            if (!liveToken) {
+              if (qrStatus) qrStatus.textContent = '無法取得 LINE 登入憑證，請重新開啟頁面。';
+              return;
+            }
+            issueBtn.disabled = true;
+            if (qrStatus) qrStatus.textContent = '正在產生 5 分鐘動態到店 QR…';
+            try {
+              const body = new URLSearchParams({
+                p5Protocol: 'P5-LINE-2',
+                action: 'g6CustomerCheckinQr',
+                id_token: liveToken,
+                booking_id: bookingId
+              });
+              const resp = await fetch(form.getAttribute('action'), {
+                method: 'POST',
+                body,
+                credentials: 'omit',
+                cache: 'no-store',
+                referrerPolicy: 'no-referrer'
+              });
+              const res = await resp.json().catch(() => null);
+              if (!res || res.ok !== true || !res.qrUrl) {
+                const errCode = (res && res.error) ? res.error : ('HTTP_' + resp.status);
+                if (qrStatus) qrStatus.textContent = '產生失敗：' + errCode;
+                return;
+              }
+              if (typeof QRCode === 'undefined') {
+                if (qrStatus) qrStatus.textContent = 'QR 元件載入失敗，請重新整理。';
+                return;
+              }
+              if (box) {
+                box.textContent = '';
+                new QRCode(box, {
+                  text: res.qrUrl,
+                  width: 220,
+                  height: 220,
+                  correctLevel: QRCode.CorrectLevel.M
+                });
+              }
+              const expMsg = res.expiresAt ? ('（有效期限：' + res.expiresAt + '）') : '（5 分鐘內有效，逾時或重產即作廢）';
+              if (qrStatus) qrStatus.textContent = '已產生 5 分鐘動態到店 QR' + expMsg + '。';
+            } catch (_) {
+              if (qrStatus) qrStatus.textContent = '產生失敗：NETWORK_ERROR';
+            } finally {
+              issueBtn.disabled = false;
+            }
+          });
+        }
+        return;
+      }
       const inTest = IS_TEST_PARAM && s && s.ok === true && s.g4TestMode === true;
       const allowed = s && s.ok === true && (s.g4Ready === true || inTest);
       if (!allowed) {
