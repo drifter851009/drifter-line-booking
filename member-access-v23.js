@@ -1,7 +1,7 @@
 ﻿// DRIFTER member entry, paired with the public P5-LINE-2 member routes.
 (() => {
   'use strict';
-  const MAINTENANCE_MODE = true;
+  const MAINTENANCE_MODE = false;
   const form = document.querySelector('form[data-member-access]');
   if (!form) return;
   const action = form.elements.namedItem('action').value;
