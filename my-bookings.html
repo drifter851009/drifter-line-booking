@@ -1,4 +1,4 @@
-﻿<!doctype html>
+﻿﻿<!doctype html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
@@ -43,16 +43,16 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
   <h1>我的預約</h1>
   <p class="intro">一般單次顧客與會員皆可使用本人 LINE 查詢有效預約，並提出改期或取消申請。</p>
 
-  <section class="panel notice" id="maintenanceBanner" role="status" aria-live="polite">
+  <section class="panel notice" id="maintenanceBanner" role="status" aria-live="polite" style="display:none">
     <span class="tag">系統維護公告 · MAINTENANCE</span>
-    <h2>目前系統維護設定中，2027/01/01 正式開啟</h2>
-    <p>自助查詢、改期與取消申請正進行上線前最後設定。如需調整既有預約，請直接私訊 DRIFTER LINE 官方帳號 <strong>@866obeca</strong> 由專人協助。</p>
+    <h2>系統目前暫停自助異動</h2>
+    <p>如需調整既有預約，請直接私訊 DRIFTER LINE 官方帳號 <strong>@866obeca</strong> 由專人協助。</p>
     <a class="btn" href="./index.html">前往正常線上預約</a>
   </section>
 
   <section class="panel">
     <h2>LINE 本人身分查詢</h2>
-    <div class="status" id="status" role="status" aria-live="polite">目前系統維護設定中，2027/01/01 正式開啟</div>
+    <div class="status" id="status" role="status" aria-live="polite">系統載入中，請稍候…</div>
     <p id="detail">系統僅顯示本人 LINE 帳號建立或綁定的有效預約，不會揭露其他顧客資料。</p>
     <form id="myBookingsForm" method="POST" target="_top" autocomplete="off"
       action="https://script.google.com/macros/s/AKfycbwVJ_6J2b54Jmy8o8rdvSVtXREyNbiGfKVHtyAPD0qoSYJnfPT8JOY0_WwHSZeQQMUZmA/exec"
@@ -253,4 +253,5 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
 </script>
 </body>
 </html>
+
 
