@@ -699,10 +699,11 @@
       const u = new URL(states[0], window.location.href);
       if (u.origin !== window.location.origin || u.username || u.password || u.hash) return '';
       if (u.pathname !== '/my-bookings.html' && u.pathname !== '/drifter-line-booking/my-bookings.html') return '';
-      if (u.searchParams.get('mode') !== 'checkin') return '';
+      const mode = u.searchParams.get('mode');
+      if (mode !== 'checkin' && mode !== 'test') return '';
       const b = (u.searchParams.get('b') || '').trim();
       if (b && !/^[A-Za-z0-9_-]{4,64}$/.test(b)) return '';
-      return './my-bookings.html?mode=checkin' + (b ? '&b=' + encodeURIComponent(b) : '');
+      return './my-bookings.html?mode=' + mode + (b ? '&b=' + encodeURIComponent(b) : '');
     } catch (_) { return ''; }
   }
   async function init() {
@@ -759,7 +760,7 @@
         p.textContent = '請點擊下方按鈕前往「我的到店 QR Code」產生 5 分鐘動態報到條碼。';
         const a = document.createElement('a');
         a.href = g6bUrl;
-        a.textContent = '前往我的到店 QR Code →';
+        a.textContent = g6bUrl.includes('mode=test') ? '前往我的預約（受控測試模式）→' : '前往我的到店 QR Code →';
         a.style.cssText = 'display:block;width:100%;text-align:center;padding:13px;border-radius:10px;background:#1b1a18;color:#fff;font-size:15px;font-weight:700;text-decoration:none';
         loading.appendChild(h); loading.appendChild(p); loading.appendChild(a);
         return;
