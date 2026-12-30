@@ -25,21 +25,7 @@
       }
     } catch (_) { hasG1Ticket = false; }
   }
-  let hasG3TestMode = false;
-  if (action === 'memberPassportView') {
-    try {
-      const qs = new URLSearchParams(location.search);
-      if (qs.get('mode') === 'test') hasG3TestMode = true;
-      const states = qs.getAll('liff.state');
-      if (!hasG3TestMode && states.length === 1) {
-        const u = new URL(states[0], location.href.split('?')[0]);
-        if (u.origin === location.origin && !u.username && !u.password && u.searchParams.get('mode') === 'test') {
-          hasG3TestMode = true;
-        }
-      }
-    } catch (_) { hasG3TestMode = false; }
-  }
-  if (MAINTENANCE_MODE && !hasG1Ticket && !hasG3TestMode) {
+  if (MAINTENANCE_MODE && !hasG1Ticket) {
     const btn = form.querySelector('button[type=submit]');
     const st = document.getElementById('status');
     const dt = document.getElementById('detail');
@@ -47,16 +33,6 @@
     if (st) st.textContent = '目前系統維護設定中，2027/01/01 正式開啟';
     if (dt) dt.textContent = '既有正常預約與人工客服（LINE 官方帳號 @866obeca）不受影響。';
     return;
-  }
-  if (hasG3TestMode) {
-    let modeInput = form.querySelector('input[name=mode]');
-    if (!modeInput) {
-      modeInput = document.createElement('input');
-      modeInput.type = 'hidden';
-      modeInput.name = 'mode';
-      form.appendChild(modeInput);
-    }
-    modeInput.value = 'test';
   }
   if (hasG1Ticket) {
     const mb = document.getElementById('maintenanceBanner');
@@ -197,7 +173,6 @@
       if (!liff.id) await liff.init({liffId:form.dataset.memberAccess});
       if (run !== generation) return;
       const back = new URL(location.pathname, location.origin);
-      if (hasG3TestMode) back.searchParams.set('mode', 'test');
       if (needsTicket) {
         const resolved = takeTicket();
         history.replaceState(null, '', back.href);

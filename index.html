@@ -734,44 +734,6 @@
         renderG1ManualStop_(g1Ticket, '契約審閱入口已備妥', '請點擊下方按鈕進入「我的方案與契約」確認本人 LINE 身分。');
         return;
       }
-      const g3Url = (function(){
-        try {
-          const qs = new URLSearchParams(window.location.search);
-          const states = qs.getAll('liff.state');
-          if (states.length !== 1) return '';
-          const u = new URL(states[0], window.location.href);
-          if (u.origin !== window.location.origin || u.username || u.password || u.hash) return '';
-          if (u.pathname !== '/member-passport.html' && u.pathname !== '/drifter-line-booking/member-passport.html') return '';
-          if (u.searchParams.get('mode') !== 'test') return '';
-          return './member-passport.html?mode=test';
-        } catch (_) { return ''; }
-      })();
-      if (g3Url) {
-        form.classList.add('hidden');
-        loading.classList.remove('hidden');
-        let hoppedG3 = false;
-        try {
-          const prevG3 = JSON.parse(sessionStorage.getItem('drifter_g3_liff_init_v1') || 'null');
-          if (prevG3 && prevG3.t && (Date.now() - prevG3.t) < 15000 && prevG3.c >= 1) hoppedG3 = true;
-          else sessionStorage.setItem('drifter_g3_liff_init_v1', JSON.stringify({ c: 1, t: Date.now() }));
-        } catch (_) {}
-        if (!hoppedG3) {
-          try { if (window.liff && !window.liff.id) await window.liff.init({ liffId: LIFF_ID }); } catch (_) {}
-        }
-        loading.textContent = '';
-        const h3 = document.createElement('h2');
-        h3.style.cssText = 'font-size:19px;margin:0 0 10px;color:#1d1b19';
-        h3.textContent = 'G3 V2.1 受控驗收入口已備妥';
-        const p3 = document.createElement('p');
-        p3.style.cssText = 'font-size:14px;color:#5f5951;line-height:1.7;margin:0 0 14px';
-        p3.textContent = '僅限 DRIFTER 授權本人身分使用，請點擊下方按鈕前往驗收兩款身體報告。';
-        const a3 = document.createElement('a');
-        a3.href = g3Url;
-        a3.textContent = '前往 G3 V2.1 受控驗收 →';
-        a3.style.cssText = 'display:block;width:100%;text-align:center;padding:13px;border-radius:10px;background:#1b1a18;color:#fff;font-size:15px;font-weight:700;text-decoration:none';
-        loading.appendChild(h3); loading.appendChild(p3); loading.appendChild(a3);
-        return;
-      }
       const g6bUrl = g6bCheckinLiffStateUrl_();
       if (g6bUrl) {
         form.classList.add('hidden');
