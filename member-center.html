@@ -56,6 +56,24 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
       <button type="submit" class="action" id="continue" disabled><span>查看我的交易進度</span><span aria-hidden="true">→</span></button>
     </form>
   </section>
+  <section class="panel" id="bind6Panel" aria-labelledby="bind6-title" style="border-color:#b9986d">
+    <span class="tag" style="background:#1b1a18;color:#e7cfa8">MEMBER BINDING · 六碼綁定</span>
+    <div class="step">輸入 6 位數字驗證碼 → 自動驗證本人 LINE → 啟用會員權益</div>
+    <h2 id="bind6-title">會員身分綁定</h2>
+    <p>請輸入工作室核發的 6 位數字驗證碼（含前導 0，24 小時內單次有效）。</p>
+    <div class="status" id="mb6Status" role="status" aria-live="polite">正在確認 LINE 登入狀態…</div>
+    <form id="bind6Form" action="https://script.google.com/macros/s/AKfycbwVJ_6J2b54Jmy8o8rdvSVtXREyNbiGfKVHtyAPD0qoSYJnfPT8JOY0_WwHSZeQQMUZmA/exec" method="POST" target="_top" autocomplete="off" data-mb6-access="2011856045-PfCKIOb3">
+      <input type="hidden" name="p5Protocol" value="P5-LINE-2">
+      <input type="hidden" name="memberAccess" value="P5-MEMBER-23">
+      <input type="hidden" name="bindingAccess" value="P5-BIND-24">
+      <input type="hidden" name="action" value="memberBindingClaim6Code">
+      <input type="hidden" name="id_token" id="mb6_id_token">
+      <label for="mb6Code" class="step" style="display:block;margin-bottom:8px">6 位數字驗證碼</label>
+      <input id="mb6Code" name="code6" type="text" inputmode="numeric" pattern="\d{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-describedby="mb6Status" style="width:100%;min-height:54px;border:1.5px solid #cbc5bc;border-radius:11px;padding:12px 16px;font-size:24px;font-weight:800;letter-spacing:.35em;text-align:center;color:#1b1a18;background:#faf8f5;margin-bottom:14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace">
+      <button type="submit" class="action" id="mb6Submit" disabled><span>確認綁定我的會員身分</span><span aria-hidden="true">→</span></button>
+    </form>
+    <p style="margin:12px 0 0;font-size:12px;color:#827a70">驗證完成後將自動綁定本人 LINE 帳號並啟用 Body Passport。請勿將驗證碼轉傳他人。</p>
+  </section>
   <section class="tiles" aria-label="會員常用功能">
     <div class="panel">
       <div class="step">會員權益 · MEMBER</div>
@@ -70,9 +88,9 @@ footer{color:#918a81;font-size:12px;text-align:center;padding:12px 0;line-height
       <a class="action secondary" href="./index.html"><span>前往線上預約</span><span aria-hidden="true">→</span></a>
     </div>
   </section>
-  <footer>首次綁定或舊制契約，請使用工作室提供的專屬連結。</footer>
+  <footer>如未取得驗證碼或需協助，請私訊 DRIFTER LINE 官方帳號 @866obeca。</footer>
 </main>
-<script src="./member-access-v23.js?v=30"></script>
+<script src="./member-access-v23.js?v=31"></script>
 </body>
 </html>
 

@@ -255,3 +255,122 @@
   start();
 })();
 
+// DRIFTER 6-digit unified member binding handler (MB-6CODE-V1.0)
+(() => {
+  'use strict';
+  const form = document.querySelector('form[data-mb6-access]');
+  if (!form) return;
+  const qs = new URLSearchParams(location.search);
+  const rawState = qs.get('liff.state') || '';
+  if (qs.has('ticket') || /(?:^|[?&])ticket=/.test(rawState)) {
+    const panel = document.getElementById('bind6Panel');
+    if (panel) panel.classList.add('hidden');
+    return;
+  }
+  const codeInput = document.getElementById('mb6Code');
+  const tokenInput = form.elements.namedItem('id_token');
+  const btn = document.getElementById('mb6Submit');
+  const label = btn.querySelector('span') || btn;
+  const status = document.getElementById('mb6Status');
+  const initialLabel = label.textContent;
+  let endpoint = null, ready = false, submitted = false;
+
+  function say(msg) { if (status) status.textContent = msg; }
+  function parseEndpoint(raw) {
+    if (typeof raw !== 'string' || !raw || /\s/.test(raw)) throw Error();
+    const url = new URL(raw);
+    if (url.origin !== 'https://script.google.com' || url.search || url.hash ||
+        !/^\/macros\/s\/[\w-]+\/exec$/.test(url.pathname)) throw Error();
+    return url;
+  }
+  function validToken() {
+    if (!window.liff || !liff.isLoggedIn()) return '';
+    const id = liff.getIDToken();
+    const decoded = liff.getDecodedIDToken();
+    if (typeof id !== 'string' || id.length < 30 || id.length > 6000 || !decoded ||
+        !Number.isFinite(decoded.exp) || decoded.exp * 1000 <= Date.now() + 10000) return '';
+    return id;
+  }
+  function syncButton() {
+    const digits = (codeInput.value || '').replace(/\D+/g, '').slice(0, 6);
+    if (codeInput.value !== digits) codeInput.value = digits;
+    btn.disabled = submitted || !ready || !/^\d{6}$/.test(digits);
+  }
+  async function checkPaired() {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const u = new URL(endpoint.href);
+      u.searchParams.set('action', 'p5ClientStatus');
+      const r = await fetch(u, { credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal:ctrl.signal });
+      if (!r.ok) return false;
+      const s = await r.json();
+      return !!(s && s.ok === true && s.protocol === 'P5-LINE-2' && s.bindingAccess === 'P5-BIND-24');
+    } catch (_) { return false; }
+    finally { clearTimeout(t); }
+  }
+  async function init() {
+    ready = false;
+    tokenInput.value = '';
+    syncButton();
+    try {
+      endpoint = parseEndpoint(form.getAttribute('action'));
+      if (!window.liff) throw Error();
+      const pairPromise = checkPaired();
+      if (!liff.id) await liff.init({ liffId: form.dataset.mb6Access });
+      if (!(await pairPromise)) {
+        say('目前暫時無法進行綁定，請稍後再試或聯繫官方 LINE @866obeca。');
+        return;
+      }
+      if (!liff.isLoggedIn()) {
+        say('需要 LINE 登入以確認本人身分，正在跳轉…');
+        liff.login({ redirectUri: new URL(location.pathname, location.origin).href });
+        return;
+      }
+      if (!validToken()) throw Error();
+      ready = true;
+      say('已確認 LINE 登入，請輸入 6 位數字驗證碼。');
+      syncButton();
+    } catch (_) {
+      ready = false;
+      say('無法確認 LINE 登入，請從 DRIFTER 官方 LINE 重新開啟會員中心。');
+      syncButton();
+    }
+  }
+  codeInput.addEventListener('input', syncButton);
+  codeInput.addEventListener('paste', () => setTimeout(syncButton, 0));
+  form.addEventListener('submit', e => {
+    try {
+      const cur = parseEndpoint(form.getAttribute('action'));
+      const digits = (codeInput.value || '').trim();
+      if (submitted || !ready || !endpoint || cur.href !== endpoint.href || !/^\d{6}$/.test(digits)) throw Error();
+      const id = validToken();
+      if (!id) throw Error();
+      tokenInput.value = id;
+      codeInput.value = digits;
+      submitted = true;
+      ready = false;
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
+      label.textContent = '正在驗證並綁定…';
+      say('正在驗證六位數驗證碼與本人 LINE 身分…');
+      setTimeout(() => { tokenInput.value = ''; }, 0);
+      setTimeout(() => { if (submitted) say('若未顯示結果，請勿重複送出，先開啟 Body Passport 核對。'); }, 15000);
+    } catch (_) {
+      e.preventDefault();
+      if (!submitted) {
+        say('請輸入正確的 6 位數字驗證碼，或從官方 LINE 重新開啟。');
+        syncButton();
+      }
+    }
+  });
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    submitted = false;
+    label.textContent = initialLabel;
+    btn.setAttribute('aria-busy', 'false');
+    init();
+  });
+  init();
+})();
+
