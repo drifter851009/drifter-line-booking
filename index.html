@@ -691,6 +691,20 @@
     }
   }
 
+  function g6bCheckinLiffStateUrl_() {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      const states = qs.getAll('liff.state');
+      if (states.length !== 1) return '';
+      const u = new URL(states[0], window.location.href);
+      if (u.origin !== window.location.origin || u.username || u.password || u.hash) return '';
+      if (u.pathname !== '/my-bookings.html' && u.pathname !== '/drifter-line-booking/my-bookings.html') return '';
+      if (u.searchParams.get('mode') !== 'checkin') return '';
+      const b = (u.searchParams.get('b') || '').trim();
+      if (b && !/^[A-Za-z0-9_-]{4,64}$/.test(b)) return '';
+      return './my-bookings.html?mode=checkin' + (b ? '&b=' + encodeURIComponent(b) : '');
+    } catch (_) { return ''; }
+  }
   async function init() {
     if (MAINTENANCE_MODE) {
       const g1Ticket = g1LiffStateTicket_();
@@ -717,6 +731,37 @@
           return;
         }
         renderG1ManualStop_(g1Ticket, '契約審閱入口已備妥', '請點擊下方按鈕進入「我的方案與契約」確認本人 LINE 身分。');
+        return;
+      }
+      const g6bUrl = g6bCheckinLiffStateUrl_();
+      if (g6bUrl) {
+        form.classList.add('hidden');
+        loading.classList.remove('hidden');
+        let hoppedB = false;
+        try {
+          const prevB = JSON.parse(sessionStorage.getItem('drifter_g6b_liff_init_v1') || 'null');
+          if (prevB && prevB.t && (Date.now() - prevB.t) < 15000 && prevB.c >= 1) hoppedB = true;
+          else sessionStorage.setItem('drifter_g6b_liff_init_v1', JSON.stringify({ c: 1, t: Date.now() }));
+        } catch (_) {}
+        if (!hoppedB) {
+          try {
+            if (window.liff && !window.liff.id) {
+              await window.liff.init({ liffId: LIFF_ID });
+            }
+          } catch (_) {}
+        }
+        loading.textContent = '';
+        const h = document.createElement('h2');
+        h.style.cssText = 'font-size:19px;margin:0 0 10px;color:#1d1b19';
+        h.textContent = '到店 QR 入口已備妥';
+        const p = document.createElement('p');
+        p.style.cssText = 'font-size:14px;color:#5f5951;line-height:1.7;margin:0 0 14px';
+        p.textContent = '請點擊下方按鈕前往「我的到店 QR Code」產生 5 分鐘動態報到條碼。';
+        const a = document.createElement('a');
+        a.href = g6bUrl;
+        a.textContent = '前往我的到店 QR Code →';
+        a.style.cssText = 'display:block;width:100%;text-align:center;padding:13px;border-radius:10px;background:#1b1a18;color:#fff;font-size:15px;font-weight:700;text-decoration:none';
+        loading.appendChild(h); loading.appendChild(p); loading.appendChild(a);
         return;
       }
       form.classList.add('hidden');
