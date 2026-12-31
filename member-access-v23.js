@@ -309,6 +309,29 @@
     } catch (_) { return false; }
     finally { clearTimeout(t); }
   }
+  async function checkAlreadyBound(idToken) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 10000);
+    try {
+      const body = new URLSearchParams({
+        action: 'memberBindingCheckSelf',
+        p5Protocol: 'P5-LINE-2',
+        id_token: idToken
+      });
+      const r = await fetch(endpoint.href, {
+        method: 'POST',
+        credentials: 'omit',
+        cache: 'no-store',
+        referrerPolicy: 'no-referrer',
+        body,
+        signal: ctrl.signal
+      });
+      if (!r.ok) return null;
+      const s = await r.json();
+      return (s && s.ok === true) ? s : null;
+    } catch (_) { return null; }
+    finally { clearTimeout(t); }
+  }
   async function init() {
     ready = false;
     tokenInput.value = '';
@@ -327,7 +350,17 @@
         liff.login({ redirectUri: new URL(location.pathname, location.origin).href });
         return;
       }
-      if (!validToken()) throw Error();
+      const id = validToken();
+      if (!id) throw Error();
+      say('正在核對您的會員綁定狀態…');
+      const selfStatus = await checkAlreadyBound(id);
+      if (selfStatus && selfStatus.bound === true) {
+        const panel = document.getElementById('bind6Panel');
+        const banner = document.getElementById('bound6Banner');
+        if (panel) panel.classList.add('hidden');
+        if (banner) banner.classList.remove('hidden');
+        return;
+      }
       ready = true;
       say('已確認 LINE 登入，請輸入 6 位數字驗證碼。');
       syncButton();
