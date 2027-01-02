@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1b1a18">
+<title>DRIFTER｜到店核銷 QR Code</title>
+<style>
+  :root{--bg:#0d0d0d;--panel:#181715;--border:#332d22;--gold:#d1b47c;--text:#f5f0e6;--muted:#b2a898}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC",sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:28px 22px;text-align:center;box-shadow:0 16px 40px #00000066}
+  .brand{font-size:20px;font-weight:850;letter-spacing:.18em;color:var(--gold)}
+  .sub{font-size:12px;color:var(--muted);letter-spacing:.08em;margin:4px 0 18px}
+  .meta{background:#12110f;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:14px;line-height:1.7;margin-bottom:18px;text-align:left}
+  .meta strong{color:var(--gold)}
+  #qrBox{display:inline-flex;align-items:center;justify-content:center;background:#fff;padding:16px;border-radius:14px;min-width:244px;min-height:244px;margin:4px auto 16px}
+  .hint{font-size:13px;color:var(--muted);line-height:1.65;margin:0}
+  .err{color:#f3a683;font-size:14px;line-height:1.6}
+  .foot{font-size:11px;color:#7e7568;margin-top:16px}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand">DRIFTER</div>
+  <div class="sub">CHECK-IN PASS · 到店核銷 QR CODE</div>
+  <div class="meta" id="meta" style="display:none"></div>
+  <div id="qrBox" aria-label="到店核銷 QR Code"></div>
+  <p class="hint" id="hint">到店時請直接向工作室出示此畫面，由現場掃描完成核銷即可；無須另外操作會員中心。</p>
+  <div class="foot">此憑證僅供單筆預約當日到店核銷，不包含個人資料，亦不可作為會員登入憑證。</div>
+</main>
+<script src="./vendor/qrcode.min.js"></script>
+<script>
+(function () {
+  var ADMIN_EXEC = 'https://script.google.com/macros/s/AKfycbxx1oaDUTILBJuDkmSyWMpTSnDd-O1337Lc2yF93j7TmryeyOguJSfW7OdGNBhMNnKwpQ/exec';
+  var box = document.getElementById('qrBox');
+  var meta = document.getElementById('meta');
+  var hint = document.getElementById('hint');
+  var raw = String(location.hash || '').replace(/^#/, '');
+  var parts = raw.split('.');
+  var bid = String(parts[0] || '').trim();
+  var tok = String(parts[1] || '').trim();
+  var dt = String(parts[2] || '').trim();
+  var tm = String(parts[3] || '').trim();
+  if (!/^[A-Za-z0-9_-]{4,32}$/.test(bid) || !/^[0-9a-f]{32,128}$/i.test(tok)) {
+    box.style.display = 'none';
+    hint.className = 'err';
+    hint.textContent = '憑證連結不完整或已失效，請回到官方 LINE 聊天室重新開啟，或私訊 @866obeca。';
+    return;
+  }
+  if (dt || tm) {
+    meta.style.display = 'block';
+    meta.textContent = '';
+    var d1 = document.createElement('div'); d1.textContent = '預約編號：' + bid; meta.appendChild(d1);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dt)) { var d2 = document.createElement('div'); d2.textContent = '預約日期：' + dt; meta.appendChild(d2); }
+    if (/^\d{2}:\d{2}$/.test(tm)) { var d3 = document.createElement('div'); d3.textContent = '預約時間：' + tm + '（24小時制）'; meta.appendChild(d3); }
+  }
+  var qrUrl = ADMIN_EXEC + '?checkin=' + encodeURIComponent(bid) + '&t=' + encodeURIComponent(tok) + '&v=chat';
+  try {
+    new QRCode(box, { text: qrUrl, width: 212, height: 212, colorDark: '#111111', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+  } catch (e) {
+    box.style.display = 'none';
+    hint.className = 'err';
+    hint.textContent = 'QR Code 產生失敗，請直接告知現場人員您的預約編號：' + bid;
+  }
+})();
+</script>
+</body>
+</html>
