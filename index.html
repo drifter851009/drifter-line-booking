@@ -73,6 +73,9 @@
       <input type="hidden" name="p5Protocol" value="P5-LINE-2">
       <input type="hidden" id="id_token" name="id_token">
       <input type="hidden" id="customer_type" name="customer_type">
+      <input type="hidden" id="utm_source" name="utm_source">
+      <input type="hidden" id="utm_medium" name="utm_medium">
+      <input type="hidden" id="utm_campaign" name="utm_campaign">
 
       <label for="name">姓名 *</label>
       <input id="name" name="name" autocomplete="name" required>
@@ -118,6 +121,35 @@
 
 <script>
   const FRONTEND_VERSION = 'V22';
+  // First-party non-PII UTM capture (allowlist only; zero cookies, zero GA4/Pixel, zero gclid/PII).
+  (function captureDrifterUtm_() {
+    try {
+      const ALLOW = ['utm_source', 'utm_medium', 'utm_campaign'];
+      const KEY = 'drifter_liff_utm_v1';
+      const mergeParams = (qs, obj) => {
+        if (!qs) return false;
+        let hit = false;
+        ALLOW.forEach((k) => {
+          const v = (qs.get(k) || '').trim().slice(0, 48);
+          if (v && /^[A-Za-z0-9_.\-\u4e00-\u9fff]+$/.test(v)) { obj[k] = v; hit = true; }
+        });
+        return hit;
+      };
+      const cur = {};
+      const qs = new URLSearchParams(window.location.search);
+      let found = mergeParams(qs, cur);
+      const liffState = qs.get('liff.state');
+      if (liffState && liffState.includes('?')) {
+        found = mergeParams(new URLSearchParams(liffState.slice(liffState.indexOf('?') + 1)), cur) || found;
+      }
+      if (found) sessionStorage.setItem(KEY, JSON.stringify(cur));
+      const saved = JSON.parse(sessionStorage.getItem(KEY) || '{}');
+      ALLOW.forEach((k) => {
+        const el = document.getElementById(k);
+        if (el && saved && typeof saved[k] === 'string') el.value = saved[k];
+      });
+    } catch (_) {}
+  })();
   const protocol='P5-LINE-2';
   let paired=false;
   const LIFF_ID = '2011856045-PfCKIOb3';
